@@ -1,0 +1,564 @@
+/* ==========================================================================
+   KYC Management Table - Premium Fintech Compliance UI
+   ========================================================================== */
+
+.manager-kyc-page {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Glassmorphic / Elevated Table Wrapper */
+.manager-kyc-page .manager-kyc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-surface, #ffffff);
+  border-radius: 14px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+}
+
+/* Custom Sleek Scrollbar */
+.manager-kyc-page .manager-kyc-table-wrap::-webkit-scrollbar {
+  height: 7px;
+}
+.manager-kyc-page .manager-kyc-table-wrap::-webkit-scrollbar-track {
+  background: var(--bg-surface-secondary, #f8fafc);
+  border-radius: 4px;
+}
+.manager-kyc-page .manager-kyc-table-wrap::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+.manager-kyc-page .manager-kyc-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Base Table Structure */
+.manager-kyc-page .kyc-data-table,
+.manager-kyc-page .kyc-documents-table {
+  width: 100% !important;
+  min-width: 1100px !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  table-layout: auto !important;
+  font-size: 0.84rem;
+}
+
+/* Table Header */
+.manager-kyc-page .manager-kyc-table-wrap thead th {
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+  color: #475569;
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 14px 16px !important;
+  border-bottom: 2px solid #e2e8f0;
+  white-space: nowrap !important;
+  vertical-align: middle;
+}
+
+/* Table Cells */
+.manager-kyc-page .manager-kyc-table-wrap tbody td {
+  padding: 13px 16px !important;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+/* Row Hover Interaction */
+.manager-kyc-page .manager-kyc-table-wrap tbody tr:hover td {
+  background-color: #f8faff !important;
+}
+
+.manager-kyc-page .manager-kyc-table-wrap tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Customer Cell Layout */
+.kyc-customer-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.kyc-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.86rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  letter-spacing: 0.5px;
+}
+
+.kyc-customer-name {
+  font-weight: 750;
+  font-size: 0.90rem;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.kyc-customer-meta {
+  font-size: 0.74rem;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.kyc-advisor-pill {
+  font-size: 0.71rem;
+  color: #0284c7;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  background: #f0f9ff;
+  padding: 1px 7px;
+  border-radius: 4px;
+  border: 1px solid #e0f2fe;
+}
+
+/* Interactive Doc Chips beneath client */
+.kyc-client-docs-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  flex-wrap: wrap;
+}
+
+/* Identity & Demat Monospace Badges */
+.kyc-mono-box {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #0f172a;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kyc-sub-mono {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 0.74rem;
+  color: #64748b;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Copy to Clipboard Micro-Button */
+.kyc-copy-btn {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: #94a3b8;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.6;
+  transition: all 0.15s ease;
+}
+
+.kyc-copy-btn:hover {
+  opacity: 1;
+  color: #0284c7;
+  background: #f1f5f9;
+}
+
+/* Interactive Scan Trigger Link / Chip */
+.kyc-scan-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.70rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.kyc-scan-tag.verified {
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #a7f3d0;
+}
+.kyc-scan-tag.verified:hover {
+  background: #d1fae5;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(16, 185, 129, 0.15);
+}
+
+.kyc-scan-tag.pending {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+  animation: kycPulseGlow 2.5s infinite;
+}
+.kyc-scan-tag.pending:hover {
+  background: #fef3c7;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(245, 158, 11, 0.15);
+}
+
+.kyc-scan-tag.rejected {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+.kyc-scan-tag.rejected:hover {
+  background: #fee2e2;
+  transform: translateY(-1px);
+}
+
+@keyframes kycPulseGlow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+/* Depository Badges */
+.kyc-depo-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+.kyc-depo-badge.cdsl {
+  background: #e0f2fe;
+  color: #0284c7;
+  border: 1px solid #bae6fd;
+}
+
+.kyc-depo-badge.nsdl {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
+/* Status Badges */
+.kyc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap !important;
+  letter-spacing: -0.01em;
+}
+
+.kyc-status-pill.approved {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.1);
+}
+
+.kyc-status-pill.pending {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+
+.kyc-status-pill.rejected {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+/* Risk Badges */
+.kyc-risk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 750;
+  white-space: nowrap !important;
+}
+
+.kyc-risk-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.kyc-risk-pill.aggressive {
+  background: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecdd3;
+}
+.kyc-risk-pill.aggressive .kyc-risk-dot {
+  background: #f43f5e;
+}
+
+.kyc-risk-pill.moderate {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+.kyc-risk-pill.moderate .kyc-risk-dot {
+  background: #f59e0b;
+}
+
+.kyc-risk-pill.conservative {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+.kyc-risk-pill.conservative .kyc-risk-dot {
+  background: #10b981;
+}
+
+/* Manager Actions Button Group */
+.kyc-action-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.kyc-btn-review-pulse {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  font-weight: 750 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.kyc-btn-review-pulse:hover {
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.45);
+  transform: translateY(-1px);
+}
+
+.kyc-btn-dossier {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 5px 10px !important;
+  font-size: 0.76rem !important;
+  font-weight: 650 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+}
+
+.kyc-btn-dossier:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0284c7 !important;
+}
+
+.kyc-btn-approve-sm {
+  background: #16a34a !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 5px 10px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+}
+
+.kyc-btn-approve-sm:hover {
+  background: #15803d !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+}
+
+.kyc-btn-reject-sm {
+  background: transparent !important;
+  color: #dc2626 !important;
+  border: 1px solid #fca5a5 !important;
+  padding: 5px 9px !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  white-space: nowrap;
+}
+
+.kyc-btn-reject-sm:hover {
+  background: #fef2f2 !important;
+  border-color: #f87171 !important;
+}
+
+.kyc-sebi-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+/* Toolbar & Filter Tabs */
+.kyc-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-bottom: none;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+.kyc-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.kyc-filter-pill-btn {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.kyc-filter-pill-btn:hover {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.kyc-filter-pill-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+}
+
+.kyc-filter-pill-btn.active.pending {
+  background: #ea580c;
+  border-color: #ea580c;
+}
+
+.kyc-filter-pill-btn.active.approved {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.kyc-filter-pill-btn.active.rejected {
+  background: #ef4444;
+  border-color: #ef4444;
+}
+
+.kyc-pill-count {
+  font-size: 0.72rem;
+  background: rgba(0, 0, 0, 0.08);
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+.kyc-filter-pill-btn.active .kyc-pill-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.kyc-search-wrap {
+  position: relative;
+  min-width: 260px;
+}
+
+.kyc-search-input {
+  width: 100%;
+  height: 36px;
+  padding: 6px 32px 6px 34px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.82rem;
+  background: #ffffff;
+  color: #0f172a;
+  transition: all 0.15s ease;
+}
+
+.kyc-search-input:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.kyc-file-link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #0284c7;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.12s ease;
+}
+
+.kyc-file-link:hover {
+  color: #0369a1;
+  text-decoration: underline;
+}

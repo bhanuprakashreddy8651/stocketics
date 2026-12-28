@@ -1,0 +1,297 @@
+/* ============================================================================
+   Stocketics Apex Main Portal — Modern SaaS Design System & UX Polish
+   Preserves all existing routes, components, and API contracts.
+   ============================================================================ */
+
+:root {
+  --portal-canvas: #f8fafc;
+  --portal-surface: #ffffff;
+  --portal-surface-subtle: #f1f5f9;
+  --portal-border: #e2e8f0;
+  --portal-border-strong: #cbd5e1;
+  --portal-ink: #0f172a;
+  --portal-ink-muted: #64748b;
+  --portal-accent: #0073b7;
+  --portal-accent-soft: #f0f9ff;
+  --portal-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --portal-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --portal-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --portal-radius: 10px;
+}
+
+[data-theme='dark'] {
+  --portal-canvas: #0b1120;
+  --portal-surface: #131c31;
+  --portal-surface-subtle: #1e293b;
+  --portal-border: #1e293b;
+  --portal-border-strong: #334155;
+  --portal-ink: #f1f5f9;
+  --portal-ink-muted: #94a3b8;
+  --portal-accent: #38bdf8;
+  --portal-accent-soft: rgba(56, 189, 248, 0.1);
+}
+
+/* 1. Application Shell & Canvas */
+.app-container {
+  background-color: var(--portal-canvas) !important;
+  color: var(--portal-ink);
+}
+
+.app-sidebar {
+  background: var(--portal-surface) !important;
+  border-right: 1px solid var(--portal-border) !important;
+  box-shadow: var(--portal-shadow-xs) !important;
+}
+
+.sidebar-header {
+  height: 68px !important;
+  border-bottom: 1px solid var(--portal-border) !important;
+  background: var(--portal-surface) !important;
+}
+
+.sidebar-nav .nav-item {
+  border-radius: 8px !important;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-nav .nav-item.active {
+  font-weight: 600;
+}
+
+/* 2. Sticky Frosted Topbar */
+.topbar {
+  height: 64px !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--portal-border) !important;
+  box-shadow: none !important;
+}
+
+[data-theme='dark'] .topbar {
+  background: rgba(19, 28, 49, 0.92) !important;
+}
+
+.topbar-welcome-title {
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  color: var(--portal-ink-muted) !important;
+  letter-spacing: 0.02em;
+}
+
+.topbar-name-pill {
+  background: var(--portal-accent-soft) !important;
+  color: var(--portal-accent) !important;
+  border: 1px solid rgba(0, 115, 183, 0.18) !important;
+  font-weight: 700 !important;
+  border-radius: 6px !important;
+  padding: 3px 9px !important;
+}
+
+.topbar-quick-link {
+  border-radius: 7px !important;
+  border: 1px solid var(--portal-border) !important;
+  background: var(--portal-surface) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  transition: all 0.15s ease;
+}
+
+.topbar-quick-link:hover {
+  border-color: var(--portal-accent) !important;
+  background: var(--portal-accent-soft) !important;
+}
+
+.page-content-wrapper {
+  background: var(--portal-canvas) !important;
+  padding: 20px 24px 32px !important;
+}
+
+@media (max-width: 768px) {
+  .page-content-wrapper {
+    padding: 14px 12px 24px !important;
+  }
+}
+
+/* 3. Modern SaaS KPI Stat Cards (replaces loud solid-color legacy blocks) */
+.legacy-kpi-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.kpi-grid-6,
+.kpi-row-2-ref {
+  gap: 14px !important;
+}
+
+.kpi-card-ref,
+.kpi-card-legacy {
+  --kpi-accent: var(--portal-accent);
+  background: var(--portal-surface) !important;
+  color: var(--portal-ink) !important;
+  border: 1px solid var(--portal-border) !important;
+  border-radius: var(--portal-radius) !important;
+  padding: 16px 18px !important;
+  min-height: 96px !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  box-shadow: var(--portal-shadow-xs) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
+}
+
+.kpi-card-ref::before,
+.kpi-card-legacy::before {
+  display: block !important;
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--kpi-accent);
+}
+
+.kpi-card-ref:hover,
+.kpi-card-legacy:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: var(--portal-shadow-md) !important;
+  border-color: var(--portal-border-strong) !important;
+}
+
+.kpi-card-ref.is-active,
+.kpi-card-legacy.is-active {
+  background: var(--portal-accent-soft) !important;
+  border-color: var(--kpi-accent) !important;
+  box-shadow: 0 0 0 2px rgba(0, 115, 183, 0.18), var(--portal-shadow-sm) !important;
+}
+
+.kpi-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.kpi-card-label {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--portal-ink-muted) !important;
+  margin-top: 0 !important;
+  text-align: left !important;
+  letter-spacing: 0.01em !important;
+}
+
+.kpi-card-arrow {
+  color: var(--portal-ink-muted);
+  opacity: 0;
+  transform: translate(-2px, 2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.kpi-card-legacy:hover .kpi-card-arrow,
+.kpi-card-legacy.is-active .kpi-card-arrow {
+  opacity: 0.85;
+  transform: translate(0, 0);
+  color: var(--kpi-accent);
+}
+
+.kpi-card-num {
+  font-size: clamp(1.35rem, 1.6vw, 1.7rem) !important;
+  font-weight: 750 !important;
+  color: var(--portal-ink) !important;
+  text-align: left !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em !important;
+  margin-top: 8px;
+}
+
+.kpi-card-subtext {
+  font-size: 11px !important;
+  color: var(--portal-ink-muted) !important;
+  text-align: left !important;
+  margin-top: 4px !important;
+}
+
+/* Semantic top-bar accents mapped to existing kpi-c-* classes */
+.kpi-c-blue,
+.kpi-c-followup { --kpi-accent: #0284c7; }
+.kpi-c-prospect,
+.kpi-c-orange { --kpi-accent: #d97706; }
+.kpi-c-available,
+.kpi-c-teal { --kpi-accent: #0d9488; }
+.kpi-c-modified,
+.kpi-c-purple { --kpi-accent: #7c3aed; }
+.kpi-c-dispose,
+.kpi-c-red { --kpi-accent: #dc2626; }
+.kpi-c-today-sale,
+.kpi-c-cyan { --kpi-accent: #0ea5e9; }
+.kpi-c-monthly-sale,
+.kpi-c-navy { --kpi-accent: #1d4ed8; }
+.kpi-c-interested,
+.kpi-c-violet { --kpi-accent: #8b5cf6; }
+.kpi-c-payment,
+.kpi-c-amber { --kpi-accent: #ea580c; }
+
+/* Skeleton Shimmer */
+@keyframes portalShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.kpi-card-skeleton {
+  pointer-events: none;
+  cursor: default !important;
+}
+
+.portal-skeleton-line {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--portal-surface-subtle) 25%, var(--portal-border) 50%, var(--portal-surface-subtle) 75%);
+  background-size: 200% 100%;
+  animation: portalShimmer 1.4s ease-in-out infinite;
+}
+
+/* 4. Cards, Tables, Forms & Focus */
+.card,
+.sms-panel-card,
+.stat-card {
+  background: var(--portal-surface);
+  border: 1px solid var(--portal-border) !important;
+  border-radius: var(--portal-radius) !important;
+  box-shadow: var(--portal-shadow-xs) !important;
+}
+
+.card-header {
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.data-table th,
+table thead th {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--portal-ink-muted);
+  background: var(--portal-surface-subtle);
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.data-table td,
+table tbody td {
+  border-bottom: 1px solid var(--portal-border);
+}
+
+.data-table tbody tr:hover,
+table tbody tr:hover {
+  background-color: var(--portal-accent-soft);
+}
+
+/* Accessible Focus Rings */
+.app-container :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+}
