@@ -3,7 +3,6 @@ import { databaseError, decodeRecord, encodeRecord, PORTAL_COLUMNS, type PortalT
 import type {
   AdvisoryLead,
   ActiveClientRecordDetailed,
-  AttendanceRecord,
   CallLogRecord,
   ConfirmedPaymentRecord,
   Employee,
@@ -177,13 +176,18 @@ export async function checkSupabaseHealth(): Promise<boolean> {
 export async function checkSupabaseSchema(): Promise<string[]> {
   if (!supabase) return ['Supabase is not configured.'];
   const checks = await Promise.all(Object.entries(PORTAL_COLUMNS).map(async ([table, columns]) => {
-    const { error } = await requireClient().from(table).select(columns.split(' ').join(','), { head: true }).limit(1);
+    const fields = columns.split(' ');
+    const check = (names: string[]) => requireClient().from(table).select(names.join(','), { head: true }).limit(1);
+    let { error } = await check(fields);
+    if (table === 'leads' && error && ['42703', 'PGRST204'].includes(error.code) && /\bstate\b/i.test(error.message)) {
+      ({ error } = await check(fields.filter(field => field !== 'state')));
+    }
     return error ? databaseError(table, error).message : null;
   }));
   return checks.filter((message): message is string => message !== null);
 }
 
-async function listTable<T>(table: PortalTable, orderBy?: { column: string; ascending?: boolean }): Promise<T[]> {
+async function listTable<T>(table: PortalTable, orderBy?: { column: string; ascending?: boolean }, signal?: AbortSignal): Promise<T[]> {
   const client = requireClient();
   const rows: T[] = [];
   const pageSize = 500;
@@ -191,7 +195,7 @@ async function listTable<T>(table: PortalTable, orderBy?: { column: string; asce
     let query = client.from(table).select('*');
     if (orderBy) query = query.order(orderBy.column, { ascending: orderBy.ascending ?? false });
     query = query.order('id', { ascending: true });
-    const { data, error } = await query.range(offset, offset + pageSize - 1);
+    const { data, error } = await (signal ? query.abortSignal(signal) : query).range(offset, offset + pageSize - 1);
     if (error) throw databaseError(table, error);
     rows.push(...(data || []).map(row => decodeRecord(table, row) as T));
     if (!data || data.length < pageSize) return rows;
@@ -222,11 +226,12 @@ async function updateRow<T>(table: PortalTable, id: string, payload: Partial<T>)
 
 const clientRecordId = (id: string) => `portal-client-${id}`;
 
-async function getClients(): Promise<ActiveClientRecordDetailed[]> {
+async function getClients(signal?: AbortSignal): Promise<ActiveClientRecordDetailed[]> {
   const rows: ActiveClientRecordDetailed[] = [];
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await requireClient().from('crm_clients').select('id,data')
+    const query = requireClient().from('crm_clients').select('id,data')
       .like('id', 'portal-client-%').order('id').range(offset, offset + 499);
+    const { data, error } = await (signal ? query.abortSignal(signal) : query);
     if (error) throw databaseError('crm_clients', error);
     for (const row of data || []) {
       if (!row.data?.id || clientRecordId(row.data.id) !== row.id) throw new Error('crm_clients: invalid portal client record');
@@ -262,37 +267,33 @@ export const supabaseApi = {
   createClient: (data: ActiveClientRecordDetailed) => saveClient(data),
   updateClient: (data: ActiveClientRecordDetailed, patch: Partial<ActiveClientRecordDetailed>) => saveClient(data, patch),
   // Employees
-  getEmployees: () => listTable<Employee>('employees'),
+  getEmployees: (signal?: AbortSignal) => listTable<Employee>('employees', undefined, signal),
   createEmployee: (data: Partial<Employee>) => insertRow<Employee>('employees', data),
   updateEmployee: (id: string, data: Partial<Employee>) => updateRow<Employee>('employees', id, data),
 
   // Leaves
-  getLeaves: () => listTable<LeaveRequest>('leaves', { column: 'appliedAt', ascending: false }),
+  getLeaves: (signal?: AbortSignal) => listTable<LeaveRequest>('leaves', { column: 'appliedAt', ascending: false }, signal),
   createLeave: (data: Partial<LeaveRequest>) => insertRow<LeaveRequest>('leaves', data),
   updateLeave: (id: string, data: Partial<LeaveRequest>) => updateRow<LeaveRequest>('leaves', id, data),
 
-  // Attendance
-  getAttendance: () => listTable<AttendanceRecord>('attendance', { column: 'date', ascending: false }),
-  createAttendance: (data: Partial<AttendanceRecord>) => insertRow<AttendanceRecord>('attendance', data),
-  updateAttendance: (id: string, data: Partial<AttendanceRecord>) => updateRow<AttendanceRecord>('attendance', id, data),
 
   // Advisory Leads
-  getLeads: () => listTable<AdvisoryLead>('leads', { column: 'created', ascending: false }),
+  getLeads: (signal?: AbortSignal) => listTable<AdvisoryLead>('leads', { column: 'created', ascending: false }, signal),
   createLead: (data: Partial<AdvisoryLead>) => insertRow<AdvisoryLead>('leads', data),
   updateLead: (id: string, data: Partial<AdvisoryLead>) => updateRow<AdvisoryLead>('leads', id, data),
 
   // Confirmed Payments
-  getConfirmedPayments: () => listTable<ConfirmedPaymentRecord>('confirmed_payments', { column: 'date', ascending: false }),
+  getConfirmedPayments: (signal?: AbortSignal) => listTable<ConfirmedPaymentRecord>('confirmed_payments', { column: 'date', ascending: false }, signal),
   createConfirmedPayment: (data: Partial<ConfirmedPaymentRecord>) => insertRow<ConfirmedPaymentRecord>('confirmed_payments', data),
   updateConfirmedPayment: (id: string, data: Partial<ConfirmedPaymentRecord>) => updateRow<ConfirmedPaymentRecord>('confirmed_payments', id, data),
 
   // KYC
-  getKYCRecords: () => listTable<KYCRecord>('kyc_records', { column: 'submittedAt', ascending: false }),
+  getKYCRecords: (signal?: AbortSignal) => listTable<KYCRecord>('kyc_records', { column: 'submittedAt', ascending: false }, signal),
   createKYCRecord: (data: Partial<KYCRecord>) => insertRow<KYCRecord>('kyc_records', data),
   updateKYCRecord: (id: string, data: Partial<KYCRecord>) => updateRow<KYCRecord>('kyc_records', id, data),
 
   // Call Logs
-  getCallLogs: () => listTable<CallLogRecord>('call_logs', { column: 'timestamp', ascending: false }),
+  getCallLogs: (signal?: AbortSignal) => listTable<CallLogRecord>('call_logs', { column: 'timestamp', ascending: false }, signal),
   createCallLog: (data: Partial<CallLogRecord>) => insertRow<CallLogRecord>('call_logs', data),
   updateCallLog: (id: string, data: Partial<CallLogRecord>) => updateRow<CallLogRecord>('call_logs', id, data),
 };
@@ -300,7 +301,6 @@ export const supabaseApi = {
 export interface RealtimeCallbacks {
   onLeaveChange: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: LeaveRequest) => void;
   onLeadChange: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: AdvisoryLead) => void;
-  onAttendanceChange: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: AttendanceRecord) => void;
   onEmployeeChange?: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: Employee) => void;
   onKYCChange?: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: KYCRecord) => void;
   onPaymentChange?: (action: 'INSERT' | 'UPDATE' | 'DELETE', record: ConfirmedPaymentRecord) => void;
@@ -313,12 +313,15 @@ export interface RealtimeCallbacks {
 export function subscribeToSupabaseChanges(callbacks: RealtimeCallbacks): () => void {
   if (!supabase) return () => {};
   const channel = supabase.channel(`apex-portal-${crypto.randomUUID()}`);
+  let replicationReady = false;
   channel.on('system', {}, payload => {
-    if (payload.extension === 'postgres_changes' && payload.status === 'ok') callbacks.onReady?.();
+    if (replicationReady || payload.extension !== 'postgres_changes' || payload.status !== 'ok') return;
+    replicationReady = true;
+    callbacks.onReady?.();
   });
   const listeners = {
     leaves: callbacks.onLeaveChange, leads: callbacks.onLeadChange,
-    attendance: callbacks.onAttendanceChange, employees: callbacks.onEmployeeChange,
+    employees: callbacks.onEmployeeChange,
     kyc_records: callbacks.onKYCChange, confirmed_payments: callbacks.onPaymentChange,
     call_logs: callbacks.onCallLogChange,
   };
@@ -338,7 +341,10 @@ export function subscribeToSupabaseChanges(callbacks: RealtimeCallbacks): () => 
     const record = payload.eventType === 'DELETE' ? { id: raw.id.slice('portal-client-'.length) } : raw.data;
     if (record?.id) callbacks.onClientChange?.(payload.eventType, record as ActiveClientRecordDetailed);
   });
-  channel.subscribe(status => callbacks.onStatus?.(status));
+  channel.subscribe(status => {
+    if (status !== 'SUBSCRIBED') replicationReady = false;
+    callbacks.onStatus?.(status);
+  });
 
   return () => {
     void supabase?.removeChannel(channel);

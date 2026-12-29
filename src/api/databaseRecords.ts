@@ -3,8 +3,7 @@
 export const PORTAL_COLUMNS = {
   employees: 'id name email phone role department title avatar joinDate status salary managerId dob leaveBalance',
   leaves: 'id employeeId employeeName department avatar type startDate endDate daysCount reason status appliedAt approvedBy managerNote',
-  attendance: 'id employeeId employeeName avatar department date punchIn punchOut totalHours status ipAddress location isOnBreak workStartedAt breakStartedAt breakSeconds',
-  leads: 'id clientName phone email serviceType investmentBracket status assignedToId assignedToName lastContactDate expectedRevenue city source teamId teamLeaderId teamLeaderName isTeamPool assignedById assignedByName assignedAt response callbackDate callbackTime description modifiedToday disposedToday disposedAt isDND leadCode panNumber kycStatus originalDocsVerified dispositionHistory',
+  leads: 'id clientName phone email serviceType investmentBracket status assignedToId assignedToName lastContactDate expectedRevenue city source language state upload_batch_id lead_request_id upload_row source_columns teamId teamLeaderId teamLeaderName isTeamPool assignedById assignedByName assignedAt response callbackDate callbackTime description modifiedToday disposedToday disposedAt isDND leadCode panNumber kycStatus originalDocsVerified dispositionHistory',
   confirmed_payments: 'id ownerName clientName mobile bank amount status reason description clientStatus date invoiceCreated invoiceData screenshotUrl advisoryCallId profitAmount scriptName entryPrice exitPrice lots utrNumber verifiedBy verifiedById verifiedDate servicePackage leadId clientId splitAttribution',
   kyc_records: 'id customerName panNumber aadhaarNumber dematClientId phone email bankName accountNumber ifscCode status riskProfile submittedAt approvedAt rejectionReason annualIncome tradingExperience assignedAdvisor depository verifiedBy documents originalDocsVerified employeeOriginalsCheckedAt kraStatus unifiedStatus',
   call_logs: 'id employeeId employeeName employeeAvatar clientName clientPhone clientCity callDirection durationSeconds timestamp disposition callNotes sentiment recordingDuration managerScore managerNote hasRecording keyTopics',
@@ -45,15 +44,18 @@ function masked(value: unknown, visible: number): string {
 
 export function decodeRecord(table: PortalTable, input: Record<string, unknown>): Record<string, unknown> {
   const row = { ...input };
-  const numeric = new Set('salary daysCount totalHours breakSeconds expectedRevenue amount profitAmount entryPrice exitPrice lots durationSeconds managerScore'.split(' '));
-  const booleans = new Set('isTeamPool modifiedToday disposedToday isDND originalDocsVerified invoiceCreated hasRecording isOnBreak'.split(' '));
-  const objects = new Set('leaveBalance documents invoiceData splitAttribution dispositionHistory keyTopics'.split(' '));
+  const numeric = new Set('salary daysCount totalHours breakSeconds expectedRevenue amount profitAmount entryPrice exitPrice lots durationSeconds upload_row managerScore'.split(' '));
+  const booleans = new Set('isTeamPool modifiedToday disposedToday isDND originalDocsVerified invoiceCreated hasRecording'.split(' '));
+  const objects = new Set('leaveBalance documents invoiceData splitAttribution dispositionHistory keyTopics source_columns'.split(' '));
   for (const field of PORTAL_COLUMNS[table].split(' ')) {
     if (numeric.has(field)) { if (row[field] != null) row[field] = Number(row[field]); }
     else if (booleans.has(field)) row[field] ??= false;
     else if (!objects.has(field)) row[field] ??= '';
   }
-  if (table === 'employees') row.leaveBalance ??= { paid: 0, sick: 0, comp: 0 };
+  if (table === 'employees') {
+    row.leaveBalance ??= { paid: 0, sick: 0, comp: 0 };
+    row.salary ??= 0;
+  }
   if (table === 'leads') row.dispositionHistory ??= [];
   if (table === 'kyc_records') {
     for (const [field, column] of Object.entries(kycFields)) {

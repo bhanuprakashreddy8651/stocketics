@@ -57,7 +57,7 @@ if (process.argv.includes('--write')) {
         const timer = setTimeout(() => resolve(false), 12000);
         stopRealtime = subscribeToSupabaseChanges({
           onEmployeeChange: recordEvent('employees'), onLeaveChange: recordEvent('leaves'),
-          onAttendanceChange: recordEvent('attendance'), onLeadChange: recordEvent('leads'),
+          onLeadChange: recordEvent('leads'),
           onKYCChange: recordEvent('kyc_records'), onCallLogChange: recordEvent('call_logs'),
           onPaymentChange: recordEvent('confirmed_payments'), onClientChange: recordEvent('crm_clients'),
           onReady: () => { clearTimeout(timer); resolve(true); },
@@ -79,18 +79,16 @@ if (process.argv.includes('--write')) {
     const cases = [
       ['employees', 'createEmployee', 'updateEmployee', { name: 'Connection probe', title: 'Synthetic test' }, 'title'],
       ['leaves', 'createLeave', 'updateLeave', { employeeId: 'probe-only', reason: 'Synthetic test', appliedAt: new Date().toISOString() }, 'reason'],
-      ['attendance', 'createAttendance', 'updateAttendance', { employeeId: 'probe-only', date: '2026-12-01', location: 'Synthetic test' }, 'location'],
       ['leads', 'createLead', 'updateLead', { clientName: 'Connection probe' }, 'clientName'],
       ['kyc_records', 'createKYCRecord', 'updateKYCRecord', { customerName: 'Connection probe', submittedDate: new Date().toISOString() }, 'customerName'],
       ['call_logs', 'createCallLog', 'updateCallLog', { clientName: 'Connection probe', recordingDuration: '0:05' }, 'clientName'],
       ['confirmed_payments', 'createConfirmedPayment', 'updateConfirmedPayment', { clientName: 'Connection probe', amount: 0, status: 'Pending', description: 'Synthetic test' }, 'description'],
     ];
     if (process.argv.includes('--full')) {
-      Object.assign(cases[2][3], { workStartedAt: new Date().toISOString(), breakSeconds: 0, isOnBreak: false });
-      Object.assign(cases[3][3], { teamLeaderId: 'probe-only', response: 'Fresh', dispositionHistory: [] });
-      Object.assign(cases[4][3], { depository: 'CDSL', documents: {}, verifiedBy: 'Connection probe' });
-      Object.assign(cases[5][3], { hasRecording: false, keyTopics: [] });
-      Object.assign(cases[6][3], { utrNumber: 'PROBE-NO-TRANSACTION', verifiedBy: 'Connection probe' });
+      Object.assign(cases[2][3], { teamLeaderId: 'probe-only', response: 'Fresh', dispositionHistory: [] });
+      Object.assign(cases[3][3], { depository: 'CDSL', documents: {}, verifiedBy: 'Connection probe' });
+      Object.assign(cases[4][3], { hasRecording: false, keyTopics: [] });
+      Object.assign(cases[5][3], { utrNumber: 'PROBE-NO-TRANSACTION', verifiedBy: 'Connection probe' });
     }
     for (const [table, create, update, fixture, field] of cases) {
       const id = `connection-probe-${runId}-${table}`;

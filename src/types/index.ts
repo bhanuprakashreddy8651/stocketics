@@ -2,6 +2,16 @@
 
 export type UserRole = 'hr' | 'manager' | 'employee' | 'team_leader' | 'admin';
 
+export interface LeadAssignmentRequest {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  language: string;
+  quantity: number;
+  scope: 'Team' | 'Individual';
+  routedTeamId?: string;
+}
+
 export type Department =
   | 'HR'
   | 'IT'
@@ -44,27 +54,6 @@ export interface BirthdayWish {
   timestamp: string;
 }
 
-export type AttendanceStatus = 'Present' | 'Late' | 'Half-day' | 'Absent' | 'On Leave';
-
-export interface AttendanceRecord {
-  id: string;
-  employeeId: string;
-  employeeName: string;
-  avatar: string;
-  department: Department;
-  date: string;
-  punchIn: string;
-  punchOut?: string;
-  totalHours: number;
-  status: AttendanceStatus;
-  ipAddress: string;
-  location: string;
-  isOnBreak?: boolean;
-  workStartedAt?: string;
-  breakStartedAt?: string | null;
-  breakSeconds?: number;
-}
-
 export type LeaveType = 'Paid Time Off' | 'Sick Leave' | 'Compensatory Off' | 'Maternity/Paternity' | 'Unpaid Leave' | 'CL' | 'PL' | 'Sick' | 'Other';
 export type LeaveStatus = 'Pending' | 'Approved' | 'Declined';
 
@@ -102,6 +91,12 @@ export interface AdvisoryLead {
   expectedRevenue: number;
   city?: string;
   source?: string;
+  language?: string;
+  state?: string;
+  upload_batch_id?: string;
+  lead_request_id?: string;
+  upload_row?: number;
+  source_columns?: { label: string; value: string }[];
   // Multi-tier allotment & response tracking fields
   teamId?: string;
   teamLeaderId?: string;
@@ -132,6 +127,7 @@ export interface LeadDispositionEvent {
   actorId: string;
   actorName: string;
   actorRole: string;
+  teamId?: string;
   response: string;
   note?: string;
   callbackDate?: string;
@@ -812,38 +808,6 @@ export interface EmployeeCashbackRecord {
   approvedBy?: string;
   approvedAt?: string;
   paidAt?: string;
-}
-
-// ─── Biometric Attendance & Leave Types ────────────────────────────────
-export type AttendanceSource = 'Biometric' | 'Manual' | 'Import';
-
-export interface ExtendedAttendanceRecord {
-  id: string;
-  employeeId: string;
-  employeeName: string;
-  department: string;
-  date: string;
-  punchIn: string;
-  punchOut: string;
-  totalHours: number;
-  status: 'Present' | 'Late' | 'Half Day' | 'Absent' | 'Leave';
-  source: AttendanceSource;
-  terminal: string;
-  ipAddress?: string;
-  leaveType?: 'CL' | 'PL' | 'Sick' | 'Other';
-}
-
-export interface LeaveBalance {
-  employeeId: string;
-  clRemaining: number;
-  plRemaining: number;
-  sickRemaining: number;
-  clTotal?: number;
-  clUsed?: number;
-  plTotal?: number;
-  plUsed?: number;
-  sickTotal?: number;
-  sickUsed?: number;
 }
 
 // ─── Trading Display Config ────────────────────────────────────────────

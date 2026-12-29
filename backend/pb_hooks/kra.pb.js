@@ -1,4 +1,0 @@
-routerAdd('GET','/api/crm/kyc/{id}',e=>{const lead=require(__hooks+'/crm.js').lead($app,e.auth,e.request.pathValue('id'));e.response.header().set('Cache-Control','no-store');return e.json(200,require(__hooks+'/kra-service.js').get($app,e.auth,lead));},$apis.requireAuth('crm_users'));
-routerAdd('POST','/api/crm/kyc/{id}',e=>{let result;const provider=require(__hooks+'/kra-provider.js');$app.runInTransaction(tx=>{const lead=require(__hooks+'/crm.js').lead(tx,e.auth,e.request.pathValue('id'));result=require(__hooks+'/kra-service.js').action(tx,e.auth,lead,e.requestInfo().body,provider);});return e.json(200,result);},$apis.requireAuth('crm_users'));
-onRecordUpdate(()=>{throw new ForbiddenError('KRA evidence is append-only.');},'crm_kra_snapshots','crm_kra_events');
-onRecordDelete(()=>{throw new ForbiddenError('KRA evidence must be retained.');},'crm_kra_snapshots','crm_kra_events');
