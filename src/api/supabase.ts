@@ -136,7 +136,8 @@ export async function getPortalIdentity(userId: string): Promise<PortalIdentity>
 }
 
 export async function signOutFromSupabase(): Promise<void> {
-  const { error } = await requireClient().auth.signOut();
+  // This device only: signing out here must not close the same person's CRM on another device.
+  const { error } = await requireClient().auth.signOut({ scope: 'local' });
   if (error) throw error;
 }
 

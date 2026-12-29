@@ -1,14 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, Briefcase, CheckCircle2, Crown, Eye, EyeOff, Headset, IndianRupee, KeyRound, Lightbulb, Loader2, ShieldCheck, UserCog, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import logo from '../assets/logo.jpg';
 import { isSupabaseConfigured, requestPasswordReset } from '../api/supabase';
 import { PASSWORD_SETUP_PATH } from '../api/passwordSetup';
-import { errorText } from './core';
+import { loadDemoLogin, loadDemoRoles } from '../api/roleLogin';
+import { errorText, ROLE_NAMES, type Role } from './core';
+
+const ICONS: Record<Role, LucideIcon> = { super_admin: Crown, admin: UserCog, manager: Briefcase, team_lead: UsersRound, employee: Headset, finance: IndianRupee, compliance: ShieldCheck, research: Lightbulb, hr: Users };
 
 export function SignIn({ setup, problem, signIn, savePassword }: { setup: boolean; problem: string; signIn: (email: string, password: string) => Promise<void>; savePassword: (password: string) => Promise<void> }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [again, setAgain] = useState(''); const [show, setShow] = useState(false);
   const [error, setError] = useState(problem); useEffect(() => { if (problem) setError(problem); }, [problem]); const [sent, setSent] = useState(''); const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<void>) => { setBusy(true); setError(''); setSent(''); try { await work(); } catch (reason) { const text = errorText(reason); setError(/invalid login/i.test(text) ? 'The email or password is not correct.' : text); } setBusy(false); };
+  // One-click demo logins. The buttons show straight away and hide only if they are switched off in Supabase.
+  const [roles, setRoles] = useState(Object.keys(ICONS) as Role[]); const [opening, setOpening] = useState<Role | null>(null);
+  useEffect(() => { let live = true; if (!setup && isSupabaseConfigured) loadDemoRoles().then(r => { if (live) setRoles((Object.keys(ICONS) as Role[]).filter(x => r.includes(x))); }, () => {}); return () => { live = false; }; }, [setup]);
+  const enter = (role: Role) => { setOpening(role); setEmail(''); setPassword(''); setShow(false); void run(async () => { try {
+    const login = await loadDemoLogin(role); setEmail(login.email); setPassword(login.password);
+    // Long enough to see both boxes filled in.
+    await new Promise(r => setTimeout(r, 500)); await signIn(login.email, login.password);
+  } finally { setOpening(null); } }); };
   const submit = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     if (!setup) return signIn(email, password);
     if (password.length < 12) throw new Error('Use at least 12 characters for your new password.');
@@ -24,5 +35,6 @@ export function SignIn({ setup, problem, signIn, savePassword }: { setup: boolea
       {setup && <div className="login-field"><input type={show ? 'text' : 'password'} aria-label="Confirm new password" placeholder="Confirm new password" autoComplete="new-password" required value={again} onChange={e => setAgain(e.target.value)} /></div>}
       <button className="login-go" disabled={busy || !isSupabaseConfigured}>{busy ? <><Loader2 size={16} className="spin" />Please wait{'\u2026'}</> : setup ? 'Update password' : 'Sign in'}</button>
       {!setup && <button type="button" className="login-link" disabled={busy || !isSupabaseConfigured} onClick={reset}><KeyRound size={14} />Forgot password?</button>}</form>
+    {!setup && roles.length > 0 && <section className="login-roles" aria-label="Demo logins"><h2>One-click demo login</h2><div>{roles.map(r => { const Icon = ICONS[r]; return <button key={r} type="button" className={opening === r ? 'is-on' : ''} disabled={busy || !isSupabaseConfigured} onClick={() => enter(r)}>{opening === r ? <Loader2 size={18} className="spin" /> : <Icon size={18} />}{ROLE_NAMES[r]}</button>; })}</div></section>}
     <p className="login-help">Access is invitation only. Ask your administrator if you need an account.</p></div><p className="login-foot">{'\u00A9'} 2026 Stocketics {'\u2022'} Where Stock Meets Intelligence</p></main>;
 }

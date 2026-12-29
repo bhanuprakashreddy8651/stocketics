@@ -164,14 +164,13 @@ dialog.confirm { width: min(420px, calc(100vw - 32px)); max-height: 85dvh; overf
 .confirm-body { display: grid; gap: 16px; padding: 20px; font-size: 13.6px; line-height: 1.5; color: var(--slate); overflow-wrap: anywhere; } .confirm-foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .btn.solid-bad { background: #dc2626; border-color: #dc2626; color: #fff; } .btn.solid-bad:hover:not(:disabled) { background: #b91c1c; border-color: #b91c1c; box-shadow: 0 4px 12px rgb(220 38 38 / .3); }
 
-/* Demo buttons under the top bar */
-.demo { display: flex; align-items: center; gap: 12px; padding: 8px 22px; background: var(--info-soft); border-bottom: 1px solid var(--line); } .demo.is-open { display: grid; gap: 8px; }
-.demo-open { color: var(--accent); border-color: var(--accent-line); } .demo-row { display: flex; align-items: flex-start; gap: 12px; min-width: 0; } .demo-row > strong { width: 76px; flex: none; font-size: 13px; line-height: 37px; }
-.demo-scroll { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; padding: 3px; } .demo .chip { white-space: nowrap; flex: none; } .demo .chip b { margin-right: 6px; opacity: .7; }
-@media (max-width: 860px) { .demo { padding: 8px 12px; } .demo-row { flex-wrap: wrap; gap: 6px; } .demo-row > strong { flex: 1; } .demo-scroll { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
-
 /* Research call form */
 .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .sides button { min-height: 36px; border: 1px solid var(--line-strong); border-radius: var(--r); font-weight: 700; background: var(--card); transition: all .15s; } .sides .buy[aria-pressed=true] { background: #047857; border-color: #047857; color: #fff; } .sides .sell[aria-pressed=true] { background: #dc2626; border-color: #dc2626; color: #fff; }
 .input[aria-invalid=true] { border-color: var(--bad); } .field small.field-bad { color: var(--bad-ink); }
 .call-preview { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); padding: 14px 16px; } .call-preview pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; } .call-numbers { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 10px; font-size: 13px; color: var(--muted); } .call-numbers strong { color: var(--text); }
 @media (max-width: 860px) { .sides button { min-height: 42px; } }
+
+/* Role buttons on the login page */
+.login-roles { margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf2f7; } .login-roles h2 { font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 10px; } .login-roles > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.login-roles button { display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 62px; padding: 8px 4px; border: 1px solid #d2d6de; border-radius: 4px; background: #fff; color: #161e47; font-size: 12.5px; font-weight: 600; transition: border-color .15s, background .15s, color .15s; } .login-roles button svg { color: #0073b7; }
+.login-roles button:hover:not(:disabled), .login-roles button.is-on { border-color: #0073b7; background: #f0f9ff; color: #005999; } .login-roles button:disabled:not(.is-on) { opacity: .55; }

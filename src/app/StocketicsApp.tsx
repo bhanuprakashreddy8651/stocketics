@@ -1,10 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type FormEvent, type LazyExoticComponent } from 'react';
 import { Bell, Home, Loader2, LogOut, Menu, Moon, PanelLeft, Search, Sun } from 'lucide-react';
 import logo from '../assets/logo.jpg';
-import { call, CountsContext, go, initials, MeContext, ROLE_NAMES, toast, useChanged, useRoute, type DeskCounts, type Me, type Role } from './core';
+import { call, CountsContext, go, initials, MeContext, ROLE_NAMES, toast, useChanged, useRoute, type DeskCounts, type Me } from './core';
 import { allowed, CAN_SEARCH, NAV, SCREENS, type ScreenId } from './nav';
 import { useSession } from './session';
-import { DemoBar, type Demo } from './DemoBar';
 import { SignIn } from './SignIn';
 import { Empty, Host, openForm, Skeleton } from './ui';
 import { Calendar, MonthEnd } from './TopBar';
@@ -39,7 +38,7 @@ function useDeskCounts(me: Me) {
   return counts;
 }
 
-export function Shell({ me, signOut, demo }: { me: Me; signOut: () => void; demo?: Demo }) {
+export function Shell({ me, signOut }: { me: Me; signOut: () => void }) {
   const items = allowed(me.role); const asked = useRoute()[0] as ScreenId; const id = items.includes(asked) ? asked : items[0]; const View = VIEWS[id];
   const [narrow, setNarrow] = useState(remembered); const [open, setOpen] = useState(false); const [bell, setBell] = useState(false); const [term, setTerm] = useState(''); const [query, setQuery] = useState(''); const counts = useDeskCounts(me); const theme = useTheme();
   const group = NAV[me.role].find(g => g.items.includes(id))!; const waiting = counts ? items.filter(i => SCREENS[i].badge && SCREENS[i].badge!(counts) > 0) : [];
@@ -57,13 +56,11 @@ export function Shell({ me, signOut, demo }: { me: Me; signOut: () => void; demo
       <div className="welcome"><span>WELCOME</span><button title="Go to your first screen" onClick={() => go(items[0])}>{me.name}</button></div><Calendar />
       <div className="top-end"><MonthEnd sales={counts?.orders.sales_month} /><button className="btn icon" aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
       <div className="pop"><button className="btn icon" aria-label={`Waiting for you: ${waiting.length}`} aria-expanded={bell} onClick={() => setBell(!bell)}><Bell size={17} />{waiting.length > 0 && <span className="dot">{waiting.length}</span>}</button>
-        {bell && <div className="pop-panel"><h3>Waiting for you</h3>{waiting.length ? waiting.map(i => { const { label, icon: Icon, badge } = SCREENS[i]; return <button key={i} className="line" onClick={() => { setBell(false); go(i); }}><Icon size={17} />{label}<strong style={{ marginLeft: 'auto' }} className="num">{badge!(counts!)}</strong></button>; }) : <Empty title="You are up to date" />}</div>}</div></div></header>{demo && <DemoBar demo={demo} />}
+        {bell && <div className="pop-panel"><h3>Waiting for you</h3>{waiting.length ? waiting.map(i => { const { label, icon: Icon, badge } = SCREENS[i]; return <button key={i} className="line" onClick={() => { setBell(false); go(i); }}><Icon size={17} />{label}<strong style={{ marginLeft: 'auto' }} className="num">{badge!(counts!)}</strong></button>; }) : <Empty title="You are up to date" />}</div>}</div></div></header>
       <main className="main"><nav className="crumbs" aria-label="You are here"><a href={`#/${items[0]}`}><Home size={16} /><span>/ Home</span></a><span>/ {group.title}</span><span>/ {SCREENS[id].label}</span></nav><Suspense key={id} fallback={<Skeleton lines={6} />}><View /></Suspense></main></div>
   </div>{query && <ClientSearch query={query} onClose={() => setQuery('')} />}</CountsContext.Provider></MeContext.Provider>;
 }
 export default function StocketicsApp() {
-  const session = useSession(); const [open, setOpen] = useState(false); const [seen, setSeen] = useState<Role>('super_admin');
-  // Only a super admin may already do every department’s work, so only they can look at the other dashboards.
-  const demo = session.me?.role === 'super_admin' ? { role: seen, open, setOpen, show: setSeen } : undefined; const me = session.me && demo ? { ...session.me, role: seen } : session.me;
-  return <>{!session.ready ? <div className="center"><Loader2 className="spin" aria-label="Loading" /></div> : session.me && !session.setup ? <Shell key={me!.userId + me!.role} me={me!} demo={demo} signOut={() => { setOpen(false); setSeen('super_admin'); void session.signOut(); }} /> : <SignIn key={String(session.setup)} setup={session.setup} problem={session.problem} signIn={session.signIn} savePassword={session.savePassword} />}<Host /></>;
+  const session = useSession();
+  return <>{!session.ready ? <div className="center"><Loader2 className="spin" aria-label="Loading" /></div> : session.me && !session.setup ? <Shell key={session.me.userId} me={session.me} signOut={() => void session.signOut()} /> : <SignIn key={String(session.setup)} setup={session.setup} problem={session.problem} signIn={session.signIn} savePassword={session.savePassword} />}<Host /></>;
 }
