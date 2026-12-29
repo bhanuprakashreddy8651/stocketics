@@ -6,7 +6,7 @@ export const Badge = ({ children, tone = '' }: { children: ReactNode; tone?: Ton
 export type Tone = '' | 'ok' | 'warn' | 'bad' | 'info';
 const TONES: Record<string, Tone> = {
   New: 'info', 'Not reachable': 'warn', 'Call back': 'warn', Interested: 'info', 'Follow-up': 'info', 'Payment pending': 'warn', Converted: 'ok', 'Not interested': '', Invalid: '', 'Do not call': 'bad',
-  Pending: 'warn', Verified: 'ok', Rejected: 'bad', Active: 'ok', Expired: 'bad', 'Not active': '', 'Not sent': '', Sent: 'info', Consented: 'ok', 'Pending approval': 'warn', Approved: 'ok', Closed: '', Declined: 'bad',
+  Pending: 'warn', Verified: 'ok', Rejected: 'bad', Active: 'ok', Expired: 'bad', 'Not active': '', 'Not sent': '', Sent: 'info', Consented: 'ok', Approved: 'ok', Closed: '', Declined: 'bad',
   Open: 'bad', 'In progress': 'warn', Resolved: 'info', Draft: '', 'With Finance': 'warn', Paid: 'ok', Present: 'ok', Absent: 'bad', 'Half day': 'warn', 'On leave': 'info', Inactive: '', Probation: 'info', Remote: 'ok', Passed: 'ok', Failed: 'bad',
 };
 export const Status = ({ value }: { value?: string | null }) => value ? <Badge tone={TONES[value] ?? ''}>{value}</Badge> : <span className="muted">{'\u2014'}</span>;

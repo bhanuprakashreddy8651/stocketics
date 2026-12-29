@@ -1,16 +1,8 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { call, check, count, db, table, useAction, useData, when } from '../core';
-import { askReason, DataTable, Dialog, Facts, Kpis, openForm, Page, Status, Tabs } from '../ui';
+import { call, count, table, useData, when } from '../core';
+import { DataTable, Dialog, Facts, Kpis, openForm, Page, Status, Tabs } from '../ui';
 
-interface Audit { id: string; caller: string; client: string; phone: string; outcome: string; notes: string; seconds: number; called_at: string; passed: boolean | null; audit_note: string | null; reviewed_by: string | null }
-export function CallAudit() {
-  const [tab, setTab] = useState<'wait' | 'done'>('wait'); const { act, busy } = useAction(); const rows = useData(async () => { const { data, error } = await db().rpc('call_audit_list', { p_reviewed: tab === 'done' }); check(error); return data as Audit[]; }, [tab]);
-  return <Page title="Call audit" lead="A fresh sample of up to 20 sales calls each day."><Tabs value={tab} onChange={setTab} items={[{ id: 'wait', label: 'To check' }, { id: 'done', label: 'Checked' }]} />
-    <DataTable<Audit> key={tab} name={`Call audit ${tab}`} id={a => a.id} rows={rows.data} loading={rows.loading} error={rows.error} retry={rows.reload} date={a => a.called_at} empty={tab === 'wait' ? 'No calls to check' : 'No calls checked yet'} hint={tab === 'wait' ? 'Calls appear once callers record them on the calling desk.' : undefined}
-      columns={[{ key: 'caller', label: 'Caller', render: a => <strong>{a.caller}</strong> }, { key: 'client', label: 'Client', value: a => `${a.client ?? ''} ${a.phone ?? ''}`, render: a => <>{a.client}<small className="num">{a.phone}</small></> }, { key: 'outcome', label: 'Outcome', render: a => <Status value={a.outcome} /> }, { key: 'notes', label: 'Notes' }, { key: 'seconds', label: 'Length', right: true, render: a => Number(a.seconds) ? `${Math.floor(a.seconds / 60)}m ${a.seconds % 60}s` : 'Not timed' }, { key: 'called_at', label: 'When', render: a => when(a.called_at) }, ...(tab === 'done' ? [{ key: 'passed', label: 'Check', value: (a: Audit) => a.passed ? 'Passed' : 'Failed', render: (a: Audit) => <Status value={a.passed ? 'Passed' : 'Failed'} /> }, { key: 'audit_note', label: 'Note' }, { key: 'reviewed_by', label: 'By' }] : [])]}
-      actions={a => a.passed == null && <><button className="btn sm" disabled={busy} onClick={() => void act(() => call('audit_call', { p_call: a.id, p_passed: true }), 'Marked as passed.')}>Pass</button><button className="btn danger sm" onClick={() => askReason('Fail this call', 'Fail call', r => call('audit_call', { p_call: a.id, p_passed: false, p_note: r }), 'Marked as failed.')}>Fail</button></>} /></Page>;
-}
 interface Complaint { id: string; client_name: string; phone: string; subject: string; details: string; status: string; assigned_to: string; created_by: string; created_at: string; updated_at: string; history: { status: string; note: string; who: string; at: string }[] }
 const STATES = ['Open', 'In progress', 'Resolved', 'Closed'];
 export function Complaints() {

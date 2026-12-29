@@ -2,7 +2,7 @@
 
 29 December 2026. The six-page client requirement document is the specification.
 
-**Status:** built and tested against a local copy of the database rules with made-up data. Not yet live: the new screens need database updates `20270107` and `20270108`.
+**Status:** built and tested against a local copy of the database rules with made-up data. Live since 29 Dec 2026, with database updates up to `20270109`.
 
 ## 1. Audit: what was there
 
@@ -34,8 +34,8 @@
 | R11 | Terms sent and consent recorded | Compliance | KYC and consent | Not implemented | Done, sending is manual |
 | R12 | Invoice, then activate | Admin | Onboarding desk, Invoices | Not implemented | Done, sending is manual |
 | R13 | Subscription only after payment, KYC and consent | System | - | Not implemented | Done, enforced in the database |
-| R14 | Research call written, approved, shared, closed | Research, Compliance | Research calls, Research approval | Not implemented | Done, sending is manual |
-| R15 | Call audit and complaints | Compliance | Call audit, Complaints | Not implemented | Done |
+| R14 | Research call written, shared, closed | Research | Research calls | Not implemented | Done. Approval removed at the client's request, 29 Dec 2026. Sending is manual |
+| R15 | Call audit and complaints | Compliance | Complaints | Not implemented | Complaints done. Call audit removed at the client's request, 29 Dec 2026 |
 | R16 | Lead requests approved or declined | Manager | Allocate | Partial | Done |
 | R17 | Employees, attendance, leave, exits | HR | Same names | Partial | Done |
 | R18 | Payroll prepared by HR, paid by Finance | HR, Finance | Payroll | Not implemented | Done, amounts are entered by hand |
@@ -79,11 +79,11 @@ Screens never decide who may do something. The database functions check the role
 | Team Leader | Own team's leads and clients, allocation within the team, own calling |
 | BDE/RM | Own leads and clients only |
 | Finance | Payments and salaries HR has sent |
-| Compliance | KYC, consent, terms, research approval, call audit, complaints |
+| Compliance | KYC, consent, terms, complaints |
 | Research | Research calls, own notes, subscriber list |
 | HR | Employees, attendance, leave, payroll preparation, exits |
 
-PAN and other KYC details are visible only to the client's agent, Compliance and Super Admin in the order screens. Nobody can approve their own leave or their own research call.
+PAN and other KYC details are visible only to the client's agent, Compliance and Super Admin in the order screens. Nobody can approve their own leave. Research calls need no approval.
 
 ## 7. Test results
 
@@ -105,6 +105,7 @@ Not tested: real logins, the live database, reading details from real ID photos,
 |---|---|
 | `20270107_research_role.sql` | Adds the Research role. Must run first, on its own |
 | `20270108_requirement_workflows.sql` | Adds the new tables, columns and rules. Deletes no records |
+| `20270109_research_without_approval.sql` | Research calls without approval, with script type, timeframe, target 2 and plans. Switches call audit off. Live since 29 Dec 2026 |
 
 They replace three existing functions' behaviour: Admin no longer verifies payments, managers no longer verify KYC, and only Admin changes allocation settings. The old screens' onboarding page will not work after the update.
 
@@ -115,7 +116,7 @@ They replace three existing functions' behaviour: Admin no longer verifies payme
 1. Who will use the Finance, Compliance and Research logins?
 2. What is the extra step in client verification mentioned earlier?
 3. What company name, address, GST number and tax should invoices show?
-4. How do approved research calls reach subscribers: WhatsApp, SMS or email?
+4. How do research calls reach subscribers: WhatsApp, SMS or email?
 5. Can a client pay in parts?
 6. How are salary deductions worked out?
 7. Do complaints need a priority and a deadline?
