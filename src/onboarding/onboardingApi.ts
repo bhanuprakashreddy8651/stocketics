@@ -5,15 +5,14 @@ import { workflowDatabase } from '../api/staffWorkflows';
 import type { UserRole } from '../types';
 
 export type Stage = 'INTAKE_REVIEW' | 'PAYMENT' | 'PAYMENT_REVIEW' | 'DOCUMENTS' | 'MANAGER_REVIEW' | 'ACTIVE' | 'REJECTED';
-export type DocumentKind = 'PAYMENT_PROOF' | 'PAN' | 'AADHAAR_FRONT' | 'AADHAAR_BACK' | 'BANK_PROOF' | 'PHOTO' | 'AGREEMENT';
+export type DocumentKind = 'PAYMENT_PROOF' | 'PAN';
 
 export interface OnboardingCase {
   id: string; source: 'LEAD' | 'SELF' | 'RENEWAL'; stage: Stage; lead_id: string | null; owner_id: string; owner_name: string;
   client_name: string; phone: string; email: string; city: string; state: string; intake_note: string; duplicate_note: string;
   service_name: string | null; tenure_months: number | null; amount: number | null; payment_mode: string | null; utr: string | null;
   payment_date: string | null; payment_verified_by: string | null; payment_verified_at: string | null;
-  father_name: string; dob: string | null; address: string; pan: string | null; aadhaar_last4: string | null;
-  bank_name: string; account_last4: string | null; ifsc: string | null;
+  father_name: string; dob: string | null; address: string; pan: string | null;
   kra_status: string | null; kra_reference: string | null; reviewed_by: string | null; return_note: string | null;
   start_date: string | null; end_date: string | null; client_id: string | null; created_at: string; updated_at: string;
 }
@@ -30,11 +29,6 @@ export const STAGES: { id: Stage; label: string; waiting: string }[] = [
 ];
 export const DOCUMENTS: { kind: DocumentKind; label: string; required: boolean }[] = [
   { kind: 'PAN', label: 'PAN card', required: true },
-  { kind: 'AADHAAR_FRONT', label: 'Aadhaar front', required: true },
-  { kind: 'AADHAAR_BACK', label: 'Aadhaar back', required: true },
-  { kind: 'BANK_PROOF', label: 'Cancelled cheque or bank statement', required: true },
-  { kind: 'PHOTO', label: 'Client photo', required: false },
-  { kind: 'AGREEMENT', label: 'Signed agreement', required: false },
 ];
 export const documentLabel = (kind: DocumentKind) => kind === 'PAYMENT_PROOF' ? 'Payment proof' : DOCUMENTS.find(d => d.kind === kind)?.label ?? kind;
 
