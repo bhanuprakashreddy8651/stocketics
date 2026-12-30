@@ -28,22 +28,32 @@ export async function readAll<T>(query: (from: number, to: number) => PromiseLik
 export const list = <T,>(fn: string, order = 'updated_at') => readAll<T>((a, b) => db().rpc(fn).order(order, { ascending: false }).range(a, b));
 export const table = <T,>(name: string, order: string, columns = '*') => readAll<T>((a, b) => db().from(name).select(columns).order(order, { ascending: false }).range(a, b));
 
-/* Reloading: every saved change refreshes whatever is on screen. */
-const CHANGED = 'crm:changed';
-export const refresh = () => window.dispatchEvent(new Event(CHANGED));
+/* Reloading: every saved change refreshes whatever is on screen.
+   Data given a name is also kept while someone is signed in, so a screen opened before shows at once and then updates itself. */
+const CHANGED = 'crm:changed'; const kept = new Map<string, unknown>(); const running = new Map<string, Promise<unknown>>(); let epoch = 0;
+export const refresh = () => { epoch++; running.clear(); window.dispatchEvent(new Event(CHANGED)); };
+export const forgetData = () => { epoch++; running.clear(); kept.clear(); };
 export function useChanged(run: () => void) { useEffect(() => { window.addEventListener(CHANGED, run); return () => window.removeEventListener(CHANGED, run); }, [run]); }
-export function useData<T>(load: () => Promise<T>, deps: unknown[]) {
-  const [state, set] = useState<{ data?: T; error?: string; loading: boolean }>({ loading: true });
-  const turn = useRef(0);
-  // The caller lists what the loader depends on.
-  const loader = useCallback(load, deps);
+/** Two parts of a screen asking for the same named data share one request. */
+function ask<T>(name: string, load: () => Promise<T>): Promise<T> {
+  const same = name && running.get(name); if (same) return same as Promise<T>;
+  const started = epoch; const job = load(); if (!name) return job;
+  running.set(name, job); const done = () => { if (running.get(name) === job) running.delete(name); };
+  job.then(data => { done(); if (started === epoch) kept.set(name, data); }, done); return job;
+}
+export function useData<T>(load: () => Promise<T>, deps: (string | number | boolean | null)[], name = '') {
+  const id = JSON.stringify(deps); const full = name && name + id;
+  const [state, set] = useState<{ id: string; data?: T; error?: string; loading: boolean }>(() => ({ id: '', loading: true }));
+  const latest = useRef(load); const turn = useRef(0);
+  useEffect(() => { latest.current = load; });
   const reload = useCallback(() => {
     const mine = ++turn.current;
-    loader().then(data => { if (mine === turn.current) set({ data, loading: false }); }, reason => { if (mine === turn.current) set(old => ({ data: old.data, error: errorText(reason), loading: false })); });
-  }, [loader]);
-  useEffect(() => { set({ loading: true }); reload(); return () => { turn.current++; }; }, [reload]);
+    ask(full, latest.current).then(data => { if (mine === turn.current) set({ id, data, loading: false }); }, reason => { if (mine === turn.current) set(old => ({ id, data: old.id === id ? old.data : undefined, error: errorText(reason), loading: false })); });
+  }, [id, full]);
+  useEffect(() => { const turns = turn; reload(); return () => { turns.current++; }; }, [reload]);
   useChanged(reload);
-  return { ...state, reload };
+  const now = state.id === id ? state : { data: kept.get(full) as T | undefined, error: undefined, loading: !kept.has(full) };
+  return { data: now.data, error: now.error, loading: now.loading, previous: state.data, reload };
 }
 export const errorText = (reason: unknown) => reason instanceof Error ? reason.message : 'Something went wrong. Try again.';
 
@@ -68,17 +78,17 @@ export function useAction() {
 
 /* Navigation: the address after # names the screen, so links and Back work. */
 export const go = (path: string) => { window.location.hash = '/' + path; };
+const readRoute = () => { const path = window.location.hash.replace(/^#\/?/, '').split('?')[0]; try { return decodeURIComponent(path).split('/'); } catch { return [path]; } };
 export function useRoute() {
-  const read = () => decodeURIComponent(window.location.hash.replace(/^#\/?/, '').split('?')[0]).split('/');
-  const [route, set] = useState(read);
-  useEffect(() => { const on = () => set(read()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  const [route, set] = useState(readRoute);
+  useEffect(() => { const on = () => set(readRoute()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
   return route;
 }
 
 /* Formatting ------------------------------------------------------------------ */
 export const DASH = '\u2014';
-export const money = (v: number | string | null | undefined) => v == null || v === '' ? DASH : '\u20B9' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-export const count = (v: number | null | undefined) => Number(v ?? 0).toLocaleString('en-IN');
+export const money = (v: number | string | null | undefined) => v == null || v === '' ? (v === undefined ? '\u2026' : DASH) : '\u20B9' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+export const count = (v: number | null | undefined) => v === undefined ? '\u2026' : Number(v ?? 0).toLocaleString('en-IN');
 export const isoDay = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 const parse = (v: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00+05:30' : v);
 export const day = (v?: string | null) => { if (!v) return DASH; const d = parse(v); return isNaN(+d) ? v : d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }); };

@@ -5,20 +5,21 @@ import { isSupabaseConfigured, requestPasswordReset } from '../api/supabase';
 import { PASSWORD_SETUP_PATH } from '../api/passwordSetup';
 import { loadDemoLogin, loadDemoRoles } from '../api/roleLogin';
 import { errorText, ROLE_NAMES, type Role } from './core';
+import { warm } from './views';
 
 const ICONS: Record<Role, LucideIcon> = { super_admin: Crown, admin: UserCog, manager: Briefcase, team_lead: UsersRound, employee: Headset, finance: IndianRupee, compliance: ShieldCheck, research: Lightbulb, hr: Users };
 
 export function SignIn({ setup, problem, signIn, savePassword }: { setup: boolean; problem: string; signIn: (email: string, password: string) => Promise<void>; savePassword: (password: string) => Promise<void> }) {
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [again, setAgain] = useState(''); const [show, setShow] = useState(false);
-  const [error, setError] = useState(problem); useEffect(() => { if (problem) setError(problem); }, [problem]); const [sent, setSent] = useState(''); const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(''); const [cleared, setCleared] = useState(''); const error = failed || (problem !== cleared ? problem : ''); const setError = (text: string) => { setFailed(text); setCleared(problem); }; const [sent, setSent] = useState(''); const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<void>) => { setBusy(true); setError(''); setSent(''); try { await work(); } catch (reason) { const text = errorText(reason); setError(/invalid login/i.test(text) ? 'The email or password is not correct.' : text); } setBusy(false); };
   // One-click demo logins. The buttons show straight away and hide only if they are switched off in Supabase.
   const [roles, setRoles] = useState(Object.keys(ICONS) as Role[]); const [opening, setOpening] = useState<Role | null>(null);
   useEffect(() => { let live = true; if (!setup && isSupabaseConfigured) loadDemoRoles().then(r => { if (live) setRoles((Object.keys(ICONS) as Role[]).filter(x => r.includes(x))); }, () => {}); return () => { live = false; }; }, [setup]);
   const enter = (role: Role) => { setOpening(role); setEmail(''); setPassword(''); setShow(false); void run(async () => { try {
     const login = await loadDemoLogin(role); setEmail(login.email); setPassword(login.password);
-    // Long enough to see both boxes filled in.
-    await new Promise(r => setTimeout(r, 500)); await signIn(login.email, login.password);
+    // Long enough to see both boxes filled in, while the first screen is fetched.
+    void warm(role); await new Promise(r => setTimeout(r, 250)); await signIn(login.email, login.password);
   } finally { setOpening(null); } }); };
   const submit = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     if (!setup) return signIn(email, password);

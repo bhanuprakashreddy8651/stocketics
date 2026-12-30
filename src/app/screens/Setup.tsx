@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { changePersonAccess, loadPeopleDirectory } from '../../api/peopleAccess';
 import { call, check, db, money, ROLE_NAMES, table, useAction, useData, useMe, when, type Role } from '../core';
-import { Badge, Card, DataTable, Empty, Failed, Fields, openForm, Page, Skeleton, Status, Tabs, type Query, type Values } from '../ui';
-import { inviteStaff, useStaff } from './Hr';
+import { openForm, type Values } from '../forms';
+import { Badge, Card, DataTable, Empty, Failed, Fields, Page, Skeleton, Status, Tabs, type Query } from '../ui';
+import { inviteStaff, useStaff } from './staff';
 
 type Directory = Awaited<ReturnType<typeof loadPeopleDirectory>>; type Person = Directory['people'][number];
 interface Team { id: string; name: string; manager_user_id: string | null; leader_user_id: string | null }
@@ -23,7 +24,7 @@ export function People() {
 interface Allocation { enabled: boolean; threshold: number; batch: number; recycle_days: number; include_team_leads: boolean }
 interface Plan { id: string; name: string; months: number; price: number; active: boolean }
 export function Settings() {
-  const board = useData(() => call<{ settings: Allocation }>('allocation_board').then(b => b.settings), []); const plans = useData(() => table<Plan>('plans', 'name'), []); const { act, busy } = useAction(); const [v, set] = useState<Values | null>(null); useEffect(() => { if (board.data) set({ ...board.data }); }, [board.data]);
+  const board = useData(() => call<{ settings: Allocation }>('allocation_board').then(b => b.settings), []); const plans = useData(() => table<Plan>('plans', 'name'), []); const { act, busy } = useAction(); const [typed, set] = useState<Values | null>(null); const v: Values | undefined = typed ?? board.data;
   const save = () => { const run = () => call('save_allocation', { p_enabled: v!.enabled, p_threshold: Number(v!.threshold), p_batch: Number(v!.batch), p_days: Number(v!.recycle_days), p_team_leads: v!.include_team_leads }); if (v!.enabled && !board.data!.enabled) openForm({ title: 'Turn on automatic allocation', lead: `Leads not called within ${v!.recycle_days} days, including ones given by hand, go back to the unassigned pool. This starts straight away.`, submit: 'Turn on', done: 'Automatic allocation is on.', fields: [], save: run }); else void act(run, 'Settings saved.'); };
   const plan = (p?: Plan) => openForm({ title: p ? `Edit ${p.name}` : 'New plan', submit: 'Save plan', done: 'Plan saved.', fields: [{ name: 'name', label: 'Plan name', required: true, wide: true, value: p?.name }, { name: 'months', label: 'Months', type: 'number', min: 1, max: 36, step: '1', required: true, value: p?.months }, { name: 'price', label: 'Price (\u20B9)', type: 'number', min: 1, required: true, value: p?.price }, { name: 'active', label: 'Agents can choose this plan', type: 'checkbox', value: p?.active ?? true }], save: async f => { const row = { name: f.name.trim(), months: Number(f.months), price: Number(f.price), active: f.active }; const { error } = p ? await db().from('plans').update(row).eq('id', p.id).select('id').single() : await db().from('plans').insert(row); check(error); } });
   return <Page title="Settings" lead="How leads are shared out, and the plans agents can sell."><div className="grid2"><Card title="Automatic lead allocation">{board.error ? <Failed error={board.error} retry={board.reload} /> : !v ? <Skeleton /> : <form className="stack" onSubmit={e => { e.preventDefault(); save(); }}><Fields values={v} set={set} specs={[{ name: 'enabled', label: 'Give leads to callers automatically', type: 'checkbox' }, { name: 'threshold', label: 'Top up at or below', type: 'number', min: 0, max: 500, step: '1', required: true, help: 'Uncalled leads a caller still holds' }, { name: 'batch', label: 'Leads per top-up', type: 'number', min: 1, max: 1000, step: '1', required: true, help: 'At most' }, { name: 'recycle_days', label: 'Return after (days)', type: 'number', min: 1, max: 60, step: '1', required: true, help: 'If never called' }, { name: 'include_team_leads', label: 'Team leaders receive leads too', type: 'checkbox' }]} /><p className="muted small">Leads match the caller{'\u2019'}s languages, oldest first. A lead that has been called once is never taken back.</p><div><button className="btn primary" disabled={busy}>Save</button></div></form>}</Card>

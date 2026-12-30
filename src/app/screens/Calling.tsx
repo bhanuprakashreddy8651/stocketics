@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { HandHelping, IndianRupee, Loader2, Phone, UserPlus } from 'lucide-react';
-import { call, check, count, day, db, go, isoDay, takeOpenLead, useAction, useCounts, useData, when } from '../core';
-import { Card, Empty, Facts, Failed, Kpis, Note, openForm, Page, Skeleton, Status } from '../ui';
-import { askForLeads, followUp, LEAD_COLUMNS, type Lead } from './Leads';
-import { addClient } from './Orders';
+import { call, check, count, day, db, go, isoDay, takeOpenLead, toast, useAction, useCounts, useData, useMe, when } from '../core';
+import { openForm } from '../forms';
+import { Card, Empty, Facts, Failed, Kpis, Note, Page, Skeleton, Status } from '../ui';
+import { addClient } from './clientForms';
+import { askForLeads, followUp, LEAD_COLUMNS, type Lead } from './leadData';
 
 const OUTCOMES = ['Not reachable', 'Call back', 'Interested', 'Follow-up', 'Not interested', 'Invalid', 'Do not call'];
 const NEEDS_DATE = ['Call back', 'Interested', 'Follow-up'];
@@ -33,11 +34,11 @@ export function CallingDesk() {
   // Asks for new leads first: this does nothing unless automatic allocation is on and the caller is running low.
   const queue = useData(async () => { await call('top_up_my_leads').catch(() => {}); return await call<Lead[]>('my_queue'); }, []);
   const extra = useData(async () => { if (!wanted) return null; const { data, error } = await db().rpc('list_leads').select(LEAD_COLUMNS).eq('id', wanted).maybeSingle(); check(error); return data as unknown as Lead | null; }, [wanted]);
-  useEffect(() => { if (extra.data && !chosen && !skipped.includes(extra.data.id)) setChosen(extra.data.id); }, [extra.data]);
   const all = useMemo(() => { const q = queue.data ?? []; const rows = extra.data && !q.some(l => l.id === extra.data!.id) ? [extra.data, ...q] : q; return [...rows.filter(l => !skipped.includes(l.id)), ...q.filter(l => skipped.includes(l.id))]; }, [queue.data, extra.data, skipped]);
-  const lead = all.find(l => l.id === chosen) ?? all[0]; const today = isoDay();
+  const asked = extra.data && !skipped.includes(extra.data.id) ? extra.data.id : ''; const lead = all.find(l => l.id === (chosen || asked)) ?? all[0]; const today = isoDay(); const me = useMe(); const mine = me.role === 'team_lead' ? 'leads' : 'my-leads';
+  const jump = (fits: (l: Lead) => boolean) => { const l = all.find(fits); if (l) setChosen(l.id); else toast('Nothing in this group right now.'); }; const due = (l: Lead) => (l.callbackDate ?? '').slice(0, 10);
   return <Page title="Calling desk" lead="Follow-ups that are due come first, then new leads." actions={<><button className="btn" onClick={askForLeads}><HandHelping size={16} />Ask for leads</button><button className="btn" onClick={addClient}><UserPlus size={16} />Add client</button></>}>
-    <Kpis items={[{ label: 'Overdue follow-ups', value: count(c?.leads.overdue), tone: c?.leads.overdue ? 'bad' : undefined }, { label: 'Due today', value: count(c?.leads.due_today) }, { label: 'New leads to call', value: count(c?.leads.uncalled) }, { label: 'Calls today', value: count(c?.calls_today) }]} />
+    <Kpis items={[{ label: 'Overdue follow-ups', value: count(c?.leads.overdue), tone: c?.leads.overdue ? 'bad' : undefined, onClick: () => jump(l => !!due(l) && due(l) < today) }, { label: 'Due today', value: count(c?.leads.due_today), onClick: () => jump(l => due(l) === today) }, { label: 'New leads to call', value: count(c?.leads.uncalled), onClick: () => jump(l => l.crm_status === 'New') }, { label: 'Calls today', value: count(c?.calls_today), hint: 'See your leads', onClick: () => go(mine) }]} />
     {queue.error ? <Card><Failed error={queue.error} retry={queue.reload} /></Card> : queue.loading || extra.loading ? <Card><Skeleton lines={6} /></Card> : !lead ? <Card><Empty title="No calls waiting">You have finished your queue. Ask for more leads, or check back when a follow-up is due.</Empty></Card> :
       <div className="desk"><CallCard key={lead.id} lead={lead} next={() => { setSkipped(s => [...s.filter(x => x !== lead.id), lead.id]); setChosen(''); }} /><Card flush title={`Up next (${all.length})`}><ol className="queue">{all.map(l => <li key={l.id}><button aria-current={l.id === lead.id || undefined} onClick={() => setChosen(l.id)}><strong>{l.clientName || 'Unnamed lead'}</strong><br /><span className="muted small">{l.crm_status === 'New' ? `New, ${l.language || 'no language'}` : `${l.crm_status}, ${(l.callbackDate ?? '') < today ? 'overdue since' : 'due'} ${followUp(l)}`}</span></button></li>)}</ol></Card></div>}</Page>;
 }

@@ -27,5 +27,6 @@ Then open http://localhost:5173. The database address comes from `.env.local`, s
 | Staff invitations | `supabase/functions/people-invite/` |
 
 `docs/CRM_REDESIGN_REPORT.md` covers the workflows, roles and permissions.
+`docs/CLIENT_DEMO_READINESS_PLAN.md` covers speed, screen sizes, birthday wishes and the thought for the day.
 
 Never run `supabase/schema.sql` on a live database. It is kept only for the automated tests.

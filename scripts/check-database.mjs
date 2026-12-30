@@ -6,7 +6,7 @@ import ts from 'typescript';
 // Read-only by default. --write creates synthetic records with unique probe IDs,
 // verifies their round trip, then deletes only those exact IDs in finally blocks.
 const env = loadEnv(process.env.NODE_ENV || 'development', process.cwd(), '');
-const source = await fs.readFile(new URL('../src/api/databaseRecords.ts', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('./databaseRecords.ts', import.meta.url), 'utf8');
 const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
 const { PORTAL_COLUMNS, encodeRecord } = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) throw new Error('Supabase URL/public key are missing.');
