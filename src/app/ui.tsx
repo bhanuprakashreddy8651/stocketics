@@ -44,17 +44,17 @@ export function PeriodPicker({ value, onChange, initial = 'This month' }: { valu
 }
 
 /* Dialogs ---------------------------------------------------------------------- */
-export function Dialog({ kind = 'modal', title, lead, onClose, children, wide }: { kind?: 'modal' | 'drawer' | 'confirm' | 'wish'; title: ReactNode; lead?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ kind = 'modal', title, lead, onClose, children, wide }: { kind?: 'modal' | 'drawer' | 'confirm' | 'wish' | 'notice'; title: ReactNode; lead?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
-  return <dialog ref={ref} aria-label={typeof title === 'string' ? title : undefined} className={`${kind} ${wide ? 'wide' : ''}`} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onMouseDown={e => { if (kind !== 'modal' && e.target === e.currentTarget) onClose(); }}>
-    {kind === 'confirm' || kind === 'wish' ? children : <><div className="dlg-head"><div className="grow"><h2>{title}</h2>{lead && <p>{lead}</p>}</div><button className="btn ghost icon" aria-label="Close" onClick={onClose}><X size={18} /></button></div>{children}</>}</dialog>;
+  return <dialog ref={ref} aria-label={typeof title === 'string' ? title : undefined} className={`${kind} ${wide ? 'wide' : ''}`} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onMouseDown={e => { if (kind !== 'modal' && kind !== 'notice' && e.target === e.currentTarget) onClose(); }}>
+    {['confirm', 'wish', 'notice'].includes(kind) ? children : <><div className="dlg-head"><div className="grow"><h2>{title}</h2>{lead && <p>{lead}</p>}</div><button className="btn ghost icon" aria-label="Close" onClick={onClose}><X size={18} /></button></div>{children}</>}</dialog>;
 }
 export function Fields({ specs, values, set }: { specs: FieldSpec[]; values: Values; set: (v: Values) => void }) {
   return <div className="fields">{specs.filter(f => !f.show || f.show(values)).map(f => {
     const change = (value: any) => set({ ...values, [f.name]: value }); const wide = f.wide || ['textarea', 'languages', 'checkbox'].includes(f.type ?? '') || specs.length === 1;
     if (f.type === 'checkbox') return <label key={f.name} className="check wide"><input type="checkbox" checked={!!values[f.name]} required={f.required} onChange={e => change(e.target.checked)} /><span>{f.label}</span></label>;
-    if (f.type === 'languages') { const now: string[] = values[f.name] ?? []; return <fieldset key={f.name} className="field wide"><span>{f.label}</span><div className="chips">{f.options!.map(o => { const v = o as string, on = now.includes(v); return <button type="button" key={v} className="chip" aria-pressed={on} onClick={() => change(on ? now.filter(x => x !== v) : [...now, v])}>{v}</button>; })}</div></fieldset>; }
+    if (f.type === 'languages') { const now: string[] = values[f.name] ?? []; return <fieldset key={f.name} className="field wide"><span>{f.label}{f.required && <em aria-hidden> *</em>}</span><div className="chips">{f.options!.map(o => { const v = o as string, on = now.includes(v); return <button type="button" key={v} className="chip" aria-pressed={on} onClick={() => change(on ? now.filter(x => x !== v) : [...now, v])}>{v}</button>; })}</div>{f.help && <small>{f.help}</small>}</fieldset>; }
     const common = { className: 'input', value: values[f.name] ?? '', required: f.required, onChange: (e: { target: { value: string } }) => change(e.target.value) };
     return <label key={f.name} className={`field ${wide ? 'wide' : ''}`}><span>{f.label}{f.required && <em aria-hidden> *</em>}</span>
       {f.type === 'select' ? <select {...common}><option value="">Choose</option>{f.options!.map(o => typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select>
@@ -64,7 +64,9 @@ export function Fields({ specs, values, set }: { specs: FieldSpec[]; values: Val
 function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => void }) {
   const [values, set] = useState<Values>(() => Object.fromEntries(spec.fields.map(f => [f.name, f.value ?? (f.type === 'languages' ? [] : f.type === 'checkbox' ? false : '')])));
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  const submit = async (e: FormEvent) => { e.preventDefault(); if (busy) return; setBusy(true); setError('');
+  const submit = async (e: FormEvent) => { e.preventDefault(); if (busy) return;
+    const missing = spec.fields.find(f => f.type === 'languages' && f.required && (!f.show || f.show(values)) && !values[f.name]?.length); if (missing) { setError('Choose at least one language.'); return; }
+    setBusy(true); setError('');
     try { const result = await spec.save(values); onClose(); if (spec.done) toast(typeof spec.done === 'string' ? spec.done : spec.done(result)); refresh(); spec.after?.(result); } catch (reason) { setError(errorText(reason)); setBusy(false); } };
   // With nothing to fill in, the question itself is the content.
   if (!spec.fields.length) return <Dialog kind="confirm" title={spec.title} onClose={() => !busy && onClose()}><form onSubmit={submit}>

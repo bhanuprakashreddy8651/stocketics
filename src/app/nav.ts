@@ -30,4 +30,4 @@ export const NAV: Record<Role, NavGroup[]> = {
 };
 export const allowed = (role: Role) => NAV[role].flatMap(g => g.items);
 /** Roles that may look a client up by name or number from the top bar. */
-export const CAN_SEARCH: Role[] = ['super_admin', 'admin', 'manager', 'hr'];
+export const CAN_SEARCH: Role[] = ['super_admin', 'admin', 'manager', 'hr', 'team_lead', 'employee'];

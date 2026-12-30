@@ -1,6 +1,4 @@
-// Manager / HR client lookup. Uses the client_360 function added by
-// supabase/migrations/20270104_client_lookup.sql, which checks the caller's role.
-import { workflowDatabase } from './staffWorkflows';
+// The full client record returned by open_client in supabase/migrations/20270114_client_search_alerts.sql.
 
 export interface LookupLead {
   id: string; phoneKey: string; clientName: string; phone: string; email: string | null; city: string | null;
@@ -32,15 +30,6 @@ export interface LookupResult {
 export interface LookupPerson {
   key: string; name: string; phone: string;
   leads: LookupLead[]; clients: LookupClientRecord[]; payments: LookupPayment[]; kyc: LookupKyc[]; calls: LookupCall[];
-}
-
-export async function lookupClient(query: string): Promise<LookupResult> {
-  const { data, error } = await workflowDatabase().rpc('client_360', { p_query: query });
-  if (error) {
-    if (error.code === 'PGRST202') throw new Error('Client search is not switched on in the database yet.');
-    throw new Error(error.message);
-  }
-  return data as LookupResult;
 }
 
 export function groupByPerson(result: LookupResult): LookupPerson[] {
