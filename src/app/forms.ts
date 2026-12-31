@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
-import { isoDay } from './core';
 
-/* Forms and files any screen can open. The dialog itself is drawn by Host in ui.tsx. */
+/* Forms any screen can open. The dialog itself is drawn by Host in ui.tsx. */
 export interface FieldSpec {
   name: string; label: string; type?: 'text' | 'number' | 'date' | 'datetime-local' | 'month' | 'email' | 'tel' | 'select' | 'textarea' | 'checkbox' | 'languages';
   options?: (string | { value: string; label: string })[]; value?: any; required?: boolean; help?: string; wide?: boolean; min?: string | number; max?: string | number; step?: string; placeholder?: string; show?: (v: Values) => boolean;
@@ -17,7 +16,3 @@ export const askReason = (title: string, submit: string, save: (reason: string) 
 export const onForm = (sink: typeof formSink) => { formSink = sink; };
 
 export const plain = (v: unknown) => v == null ? '' : v;
-export async function exportExcel(name: string, head: string[], rows: unknown[][]) {
-  const XLSX = await import('xlsx'); const sheet = XLSX.utils.aoa_to_sheet([head, ...rows]); sheet['!cols'] = head.map(h => ({ wch: Math.max(14, h.length + 2) }));
-  const book = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(book, sheet, name.replace(/[[\]:*?/\\]/g, ' ').slice(0, 31)); XLSX.writeFile(book, `${name} ${isoDay()}.xlsx`);
-}

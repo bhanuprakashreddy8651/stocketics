@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-export type PeopleRole = 'employee' | 'team_lead' | 'manager' | 'hr' | 'senior_hr' | 'admin' | 'super_admin' | 'finance' | 'compliance' | 'research';
+export type PeopleRole = 'employee' | 'senior_team_lead' | 'team_lead' | 'manager' | 'hr' | 'senior_hr' | 'admin' | 'super_admin' | 'finance' | 'research';
 export interface PersonAccess {
   id: string;
   email: string | null;

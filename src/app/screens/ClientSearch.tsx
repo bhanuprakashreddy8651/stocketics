@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { groupByPerson, type LookupResult } from '../../api/clientLookup';
 import { call, day, money, useData, when } from '../core';
-import { Dialog, Empty, Facts, Failed, Note, Skeleton, Status } from '../ui';
+import { Dialog, Empty, Facts, Failed, Note, Skeleton, Status, Phoned } from '../ui';
 
 interface Hit { ref: string; name: string; phone: string; place: string; kind: string }
 interface Order { id: string; stage: string; plan: string | null; months: number | null; amount: number | null; paid: string | null; utr: string | null; verifiedBy: string | null; from: string | null; until: string | null; invoice: string | null; owner: string; email: string; city: string; state: string; kyc: string }
@@ -19,7 +19,7 @@ export function ClientSearch({ query, start = '', onClose }: { query: string; st
   return <Dialog kind="drawer" title={one?.name ?? 'Client search'} lead={lead} onClose={onClose}><div className="dlg-body">
     {ref ? <>{!only && query && <div><button className="btn sm" onClick={() => setOpen('')}>Back to results</button></div>}{problem ? <Failed error={problem} retry={() => setAgain(again + 1)} /> : !one ? <Skeleton /> : one.full ? <Record one={one} /> : <Limited one={one} />}</>
       : hits.error ? <Failed error={hits.error} retry={hits.reload} /> : hits.loading ? <Skeleton /> : !hits.data?.length ? <Empty title="No client or lead found">Check the spelling or the number and search again.</Empty>
-        : <><p className="muted">{hits.data.length === 25 ? 'The 25 closest matches. Type more to narrow it down.' : `${hits.data.length} matches`}</p><div className="docs">{hits.data.map(h => <button key={h.ref} className="doc" onClick={() => setOpen(h.ref)}><span className="grow" style={{ textAlign: 'left' }}><strong>{h.name}</strong><br /><span className="muted num">{h.phone}</span>{h.place && <span className="muted">, {h.place}</span>}</span><span className="muted">{h.kind}</span></button>)}</div></>}</div></Dialog>;
+        : <><p className="muted">{hits.data.length === 25 ? 'The 25 closest matches. Type more to narrow it down.' : `${hits.data.length} matches`}</p><div className="docs">{hits.data.map(h => <button key={h.ref} className="doc" onClick={() => setOpen(h.ref)}><span className="grow" style={{ textAlign: 'left' }}><strong>{h.name}</strong><br /><span className="muted"><Phoned value={h.phone} /></span>{h.place && <span className="muted">, {h.place}</span>}</span><span className="muted">{h.kind}</span></button>)}</div></>}</div></Dialog>;
 }
 function Limited({ one }: { one: Extract<Opened, { full: false }> }) {
   return <><Note><Lock size={15} aria-hidden="true" /> {one.handler ? `${one.handler} handles this client and has been told you opened it.` : 'Nobody handles this client yet.'}</Note>

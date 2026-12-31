@@ -1,13 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase } from '../api/supabase';
 
-export type Role = 'super_admin' | 'admin' | 'manager' | 'team_lead' | 'employee' | 'finance' | 'compliance' | 'research' | 'hr';
+export type Role = 'super_admin' | 'admin' | 'manager' | 'senior_team_lead' | 'team_lead' | 'employee' | 'finance' | 'research' | 'hr';
 export const ROLE_NAMES: Record<Role, string> = {
-  super_admin: 'Super admin', admin: 'Admin', manager: 'Manager', team_lead: 'Team leader', employee: 'BDE / RM', finance: 'Finance', compliance: 'Compliance', research: 'Research', hr: 'HR',
+  super_admin: 'Super admin', admin: 'Admin', manager: 'Manager', senior_team_lead: 'Senior team leader', team_lead: 'Team leader', employee: 'BDE / RM', finance: 'Finance', research: 'Research', hr: 'HR',
 };
 export interface Me { userId: string; employeeId: string | null; name: string; email: string; role: Role }
 export const MeContext = createContext<Me | null>(null);
 export const useMe = () => useContext(MeContext)!;
+
+/** Senior team leaders have a team leader's screens, for several teams. */
+export const leadsTeams = (role: Role) => role === 'team_lead' || role === 'senior_team_lead';
 
 /* Database ------------------------------------------------------------------ */
 export function db() { if (!supabase) throw new Error('The CRM is not connected to its database. Contact your administrator.'); return supabase; }
@@ -94,7 +97,12 @@ const parse = (v: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:0
 export const day = (v?: string | null) => { if (!v) return DASH; const d = parse(v); return isNaN(+d) ? v : d.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }); };
 export const when = (v?: string | null) => { if (!v) return DASH; const d = parse(v); return isNaN(+d) ? v : d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+/** A name fit to show: "asha verma" becomes "Asha Verma", and an email address becomes the part before the @. */
+export function personName(saved: string | null | undefined, email = '') {
+  const name = (saved || email).trim().replace(/@.*$/, '').replace(/[._]+(?=\S)/g, m => m === '.' ? '. ' : ' ').replace(/\s+/g, ' ');
+  return !name ? 'CRM user' : name === name.toLowerCase() ? name.replace(/(^|[\s-])\p{L}/gu, c => c.toUpperCase()) : name;
+}
+export const initials = (name: string) => name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
 
 export type Range = { from: string; to: string };
 export const PERIODS = ['Today', 'Yesterday', 'This week', 'This month', 'Previous month', 'Custom'] as const;
@@ -111,12 +119,16 @@ export function periodRange(p: Period): Range {
 export interface DeskCounts {
   orders: Record<'intake' | 'payment' | 'payment_review' | 'documents' | 'kyc' | 'consent' | 'activation' | 'returned' | 'sales_month', number>;
   leads: Record<'total' | 'pool' | 'uncalled' | 'overdue' | 'due_today', number>; subscribers: Record<'active' | 'expired' | 'expiring', number>;
-  calls_today: number; requests: number; leave: number; research: number; complaints: number; salaries: number; exits: number; employees: number;
+  own_due?: number; calls_today: number; requests: number; leave: number; research: number; complaints: number; salaries: number; exits: number; employees: number; expenses?: number; chat?: number; rules?: number; passwords?: number; profiles?: number;
 }
 export const CountsContext = createContext<DeskCounts | null>(null);
 export const useCounts = () => useContext(CountsContext);
 
 /** Opens one lead in the calling desk. */
-let waitingLead = '';
-export const openLead = (id: string) => { waitingLead = id; go('calling'); };
+let waitingLead = ''; export const OPEN_LEAD = 'crm:open-lead';
+export const openLead = (id: string) => { waitingLead = id; go('calling'); window.dispatchEvent(new Event(OPEN_LEAD)); };
 export const takeOpenLead = () => { const id = waitingLead; waitingLead = ''; return id; };
+/** While the call timer runs, popups wait and colleagues see "On a call". */
+let onCall = false;
+export const setOnCall = (on: boolean) => { onCall = on; };
+export const isOnCall = () => onCall;

@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Phone, ShieldAlert, X } from 'lucide-react';
-import { call, db, initials, ROLE_NAMES, toast, when, type Me, type Role } from './core';
-import { Dialog } from './ui';
+import { call, db, ROLE_NAMES, toast, when, type Me, type Role, personName } from './core';
+import { chime } from './chime';
+import { Dialog, Avatar } from './ui';
 
 interface Alert { id: string; searcher_name: string; searcher_role: Role; client_ref: string; client_name: string; client_phone: string; created_at: string }
 
-/** The original CRM's two-note chime. Browsers may keep it silent until the page has been clicked. */
-function chime() {
-  try {
-    const ctx = new AudioContext(), osc = ctx.createOscillator(), gain = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.15, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35); osc.connect(gain); gain.connect(ctx.destination); osc.onended = () => void ctx.close(); osc.start(); osc.stop(ctx.currentTime + 0.35);
-  } catch { /* sound is optional */ }
-}
 /** Tells someone, straight away, that a colleague opened one of their clients. Stays until they close it. */
 export function ClientAlerts({ me, hold, onView }: { me: Me; hold: boolean; onView: (ref: string) => void }) {
   const [alerts, setAlerts] = useState<Alert[]>([]); const [at, setAt] = useState(0); const known = useRef(new Set<string>()); const mine = me.employeeId;
@@ -28,7 +22,7 @@ export function ClientAlerts({ me, hold, onView }: { me: Me; hold: boolean; onVi
     <header><span className="spotted-icon"><ShieldAlert size={22} /></span><div className="grow"><h2>Your client was searched</h2><p>A colleague opened one of your clients</p></div><button aria-label="Close" onClick={() => done([a.id])}><X size={16} /></button></header>
     <div className="spotted-body">
       {alerts.length > 1 && <div className="spotted-pager"><span className="grow">{Math.min(at, alerts.length - 1) + 1} of {alerts.length}</span><button aria-label="Newer" disabled={at === 0} onClick={() => setAt(at - 1)}><ChevronLeft size={16} /></button><button aria-label="Older" disabled={at >= alerts.length - 1} onClick={() => setAt(at + 1)}><ChevronRight size={16} /></button></div>}
-      <div className="spotted-who"><span className="avatar">{initials(a.searcher_name)}</span><div className="grow"><small>Searched by</small><strong>{a.searcher_name}</strong><span>{ROLE_NAMES[a.searcher_role] ?? ''}</span></div><time><Clock size={12} /> {when(a.created_at)}</time></div>
+      <div className="spotted-who"><Avatar name={personName(a.searcher_name)} size={44} /><div className="grow"><small>Searched by</small><strong>{personName(a.searcher_name)}</strong><span>{ROLE_NAMES[a.searcher_role] ?? ''}</span></div><time><Clock size={12} /> {when(a.created_at)}</time></div>
       <div className="spotted-client"><small>Your client</small><strong>{a.client_name}</strong><span className="num"><Phone size={13} /> {a.client_phone}</span></div>
       <div className="spotted-foot">{alerts.length > 1 && <button className="btn ghost" onClick={() => done(alerts.map(x => x.id))}>Close all</button>}<button className="btn" onClick={() => done([a.id])}>Got it</button><button className="btn primary" onClick={() => { done([a.id]); onView(a.client_ref); }}>View client</button></div></div></div></Dialog>;
 }

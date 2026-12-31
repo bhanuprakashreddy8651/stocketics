@@ -31,7 +31,7 @@ Deno.serve(async (request: Request) => {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
   const role = body?.role;
   const employee = typeof body?.employeeId === 'string' ? body.employeeId.trim() : null;
-  const roles = ['super_admin', 'admin', 'senior_hr', 'hr', 'manager', 'team_lead', 'employee', 'finance', 'compliance', 'research'];
+  const roles = ['super_admin', 'admin', 'senior_hr', 'hr', 'manager', 'senior_team_lead', 'team_lead', 'employee', 'finance', 'research'];
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roles.includes(role)) {
     return reply({ error: 'Enter a valid email and select a supported CRM role.' }, 400);
   }

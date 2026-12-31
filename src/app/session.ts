@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { completePasswordSetupLink, onSupabaseAuthChange, recordAuthenticatedLogin, restoreSupabaseSession, signInWithPassword, signOutFromSupabase, supabase, updateSupabasePassword } from '../api/supabase';
 import { readPasswordSetupLink } from '../api/passwordSetup';
-import { check, db, errorText, forgetData, type Me, type Role } from './core';
+import { check, db, errorText, forgetData, type Me, type Role, personName } from './core';
 import { forgetPerson, forgetSignIn, rememberedPerson, rememberPerson } from './storage';
 
-const PRIORITY: Role[] = ['super_admin', 'admin', 'hr', 'manager', 'finance', 'compliance', 'research', 'team_lead', 'employee'];
+const PRIORITY: Role[] = ['super_admin', 'admin', 'hr', 'manager', 'finance', 'research', 'senior_team_lead', 'team_lead', 'employee'];
 const NO_ACCESS = /access has been closed|No role has been given/;
 const SLOW = 'The connection is slow, so the CRM could not finish signing you in.';
 const within = <T,>(work: Promise<T>, ms: number) => new Promise<T>((done, fail) => { const t = setTimeout(() => fail(new Error(SLOW)), ms); work.then(v => { clearTimeout(t); done(v); }, e => { clearTimeout(t); fail(e); }); });
@@ -17,7 +17,7 @@ async function ask(session: Session): Promise<Me> {
   if (profile.data!.access_disabled_at) throw new Error('Your access has been closed. Contact HR.');
   const mine = (roles.data ?? []).map(r => r.role === 'senior_hr' ? 'hr' : r.role as Role); const role = PRIORITY.find(r => mine.includes(r));
   if (!role) throw new Error('No role has been given to this account yet. Contact your administrator.');
-  return { userId: id, employeeId: profile.data!.employee_id, name: profile.data!.display_name || session.user.email || 'CRM user', email: session.user.email ?? '', role };
+  return { userId: id, employeeId: profile.data!.employee_id, name: personName(profile.data!.display_name, session.user.email), email: session.user.email ?? '', role };
 }
 /** Asks who is signed in. One slow or dropped reply is tried again before giving up. */
 async function identify(session: Session): Promise<Me> {

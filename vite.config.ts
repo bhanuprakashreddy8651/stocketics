@@ -3,11 +3,16 @@ import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Two development servers must not share one cache: each would delete files the other still serves.
+const port = process.argv[process.argv.indexOf('--port') + 1]
+const cache = process.argv.includes('--port') ? `stocketics-crm-vite-${port}` : 'stocketics-crm-vite'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
   // This project lives on Google Drive, which is slow for thousands of small cache files. Keeping them on the computer opens screens faster while developing.
-  cacheDir: join(tmpdir(), 'stocketics-crm-vite'),
+  cacheDir: join(tmpdir(), cache),
   server: { warmup: { clientFiles: ['./src/main.tsx', './src/app/screens/*.tsx'] } },
-  optimizeDeps: { include: ['@supabase/supabase-js', 'lucide-react', 'chart.js', 'react-chartjs-2', 'xlsx'] },
+  // Every package is prepared at the start. One found later would make open pages ask for files that are gone.
+  optimizeDeps: { include: ['@supabase/supabase-js', 'canvas-confetti', 'lightweight-charts', 'lucide-react', 'tesseract.js', 'xlsx'] },
 })

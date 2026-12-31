@@ -3,10 +3,10 @@ import { call, isoDay, type Role } from './core';
 import { openForm } from './forms';
 
 export interface TeamToday { day: string; thought: { body: string; author: string } | null; birthdays: { name: string; department: string; mine: boolean }[] }
-export const TodayContext = createContext<{ data?: TeamToday; wish?: () => void }>({});
+export const TodayContext = createContext<{ data?: TeamToday }>({});
 export const useToday = () => useContext(TodayContext);
 /** Admin, HR and managers choose the thought for the day. */
-export const EDITS_THOUGHT: Role[] = ['super_admin', 'admin', 'hr', 'manager'];
+export const EDITS_THOUGHT: Role[] = ['admin', 'hr', 'manager'];
 /** The birthday popup is for staff, not for the two administrator roles. */
 export const NO_WISHES: Role[] = ['super_admin', 'admin'];
 
@@ -25,8 +25,6 @@ const SPARE = [
 ];
 const place = (day: string) => Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000);
 export const spareThought = (day: string) => SPARE[place(day) % SPARE.length];
-/** The next ready-made ones, for someone who wants to read more. */
-export const otherThought = (day: string, step: number) => SPARE[(place(day) + step) % SPARE.length];
 
 export const editThought = (day = isoDay(), now?: { body: string; author: string } | null) => openForm({
   title: now ? 'Change the thought' : 'Add a thought for the day', lead: 'Everyone sees it on their first screen that day.', submit: 'Save thought', done: 'Thought saved.',

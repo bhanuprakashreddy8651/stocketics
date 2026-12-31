@@ -93,11 +93,6 @@ export async function signOutFromSupabase(): Promise<void> {
   if (error) throw error;
 }
 
-export async function requestPasswordReset(email: string, redirectTo: string): Promise<void> {
-  const { error } = await requireClient().auth.resetPasswordForEmail(email.trim(), { redirectTo });
-  if (error) throw error;
-}
-
 export async function updateSupabasePassword(password: string): Promise<void> {
   const { error } = await requireClient().auth.updateUser({ password });
   if (error) throw error;

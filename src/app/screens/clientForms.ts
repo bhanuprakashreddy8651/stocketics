@@ -1,5 +1,5 @@
 import { addNewClient } from '../../onboarding/onboardingApi';
-import { DASH, day, money, toast } from '../core';
+import { call, DASH, day, money, toast } from '../core';
 import { openForm } from '../forms';
 
 export type Stage = 'INTAKE_REVIEW' | 'PAYMENT' | 'PAYMENT_REVIEW' | 'DOCUMENTS' | 'MANAGER_REVIEW' | 'CONSENT' | 'ACTIVATION' | 'ACTIVE' | 'REJECTED';
@@ -18,4 +18,6 @@ export function printInvoice(o: Order) {
   const t = d.createElement('table'); t.setAttribute('style', 'width:100%;border-collapse:collapse'); for (const [a, b] of [['Plan', o.service_name], ['Tenure', `${o.tenure_months} months`], ['Paid by', o.payment_mode], ['Payment reference', o.utr], ['Payment date', day(o.payment_date)], ['Amount received', money(o.amount)]]) { const r = t.insertRow(); for (const x of [a, b]) { const c = r.insertCell(); c.textContent = x ?? DASH; c.setAttribute('style', 'padding:10px 0;border-bottom:1px solid #e2e8f0'); } r.cells[1].style.textAlign = 'right'; } d.body.append(t);
   const b = el('button', 'Print or save as PDF', 'margin-top:32px;padding:10px 16px'); b.onclick = () => { b.hidden = true; w.print(); b.hidden = false; };
 }
+/** A caller passes on what a client reported. Finance answers it, and the caller follows it under Complaints. */
+export const raiseComplaint = (orders: Order[]) => openForm({ title: 'Raise a complaint', lead: orders.length === 1 ? `For ${orders[0].client_name}. Finance will handle it.` : 'Finance will handle it. You can follow the answer here.', submit: 'Send to Finance', done: 'Sent to Finance. Follow it under Complaints.', fields: [...(orders.length === 1 ? [] : [{ name: 'c', label: 'Client', type: 'select' as const, required: true, wide: true, options: orders.map(o => ({ value: o.id, label: `${o.client_name}${o.service_name ? `, ${o.service_name}` : ''}` })) }]), { name: 's', label: 'What it is about', required: true, wide: true }, { name: 'd', label: 'What the client said', type: 'textarea', required: true }], save: v => call('raise_complaint', { p_case: orders.length === 1 ? orders[0].id : v.c, p_subject: v.s, p_details: v.d }) });
 export const addClient = () => openForm({ title: 'Add a client', lead: 'For clients you found yourself, not from a CRM lead. Admin verifies them first.', submit: 'Send to Admin', done: 'Sent to Admin to verify.', fields: [{ name: 'name', label: 'Client name', required: true }, { name: 'phone', label: 'Mobile number', type: 'tel', required: true }, { name: 'email', label: 'Email', type: 'email' }, { name: 'city', label: 'City' }, { name: 'note', label: 'How you know them', type: 'textarea' }], save: v => addNewClient(v as Parameters<typeof addNewClient>[0]) });

@@ -25,6 +25,7 @@ Then open http://localhost:5173. The database address comes from `.env.local`, s
 | Database access | `src/api/` |
 | Database rules | `supabase/migrations/` |
 | Staff invitations | `supabase/functions/people-invite/` |
+| Password links after approval | `supabase/functions/password-link/` |
 
 `docs/CRM_REDESIGN_REPORT.md` covers the workflows, roles and permissions.
 `docs/CLIENT_DEMO_READINESS_PLAN.md` covers speed, screen sizes, birthday wishes and the thought for the day.
