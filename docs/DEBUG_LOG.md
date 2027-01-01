@@ -16,6 +16,13 @@ Read this before changing the backend. Add an entry for every bug found, and upd
 10. Every open follow-up status needs a follow-up date, or the lead disappears from the calling queue.
 11. The API matches function arguments by name. Renaming or removing one breaks the screens that send it: `scripts/test-contract.mjs` must pass.
 12. A mistake inside a database function shows only when it runs. Every function the app calls needs a test that runs it (`scripts/test-workflows.mjs`).
+13. Run `git fetch` and compare with `origin/main` before starting work and before numbering a migration. Others publish to live from there.
+14. Before removing a table permission, list every direct write in the **newest** app code (`.insert(`, `.update(`, `.delete(`) and keep those.
+15. Do not replace a whole function from an old copy. Compare with the newest definition, or patch the one line and stop if it is not found.
+16. Check what is live before describing it. The documents said `20270109`; live was already at `20270122`.
+17. Never put working logins behind a public, unauthenticated address, even for a demo.
+18. Backend work must not change the screens (`src/`, `index.html`, `public/`) unless the user asks for it.
+19. Never write passwords, access tokens or keys in files, documents or commits.
 
 ## Entry template
 
@@ -32,11 +39,11 @@ Regression test:
 
 ## Fixed in the repository, not yet on the live database
 
-BUG-001 and BUG-003 to BUG-006 were reproduced and then fixed on a local in-memory copy on 29 December 2026. **They stay open on live until `20270110` (BUG-001, BUG-006) and `20270111` (BUG-003 to BUG-005) are applied.** BUG-008 and BUG-009 are in the front end and reach users with the next published build.
+BUG-001 and BUG-003 to BUG-006 were reproduced and then fixed on a local in-memory copy on 29 December 2026. **They stay open on live until `20270123` (BUG-001, BUG-006) and `20270124` (BUG-003 to BUG-005) are applied.** BUG-008 is a build check. BUG-009 was fixed separately on GitHub. On 1 January 2027 a read-only check confirmed that live still has the permissions behind BUG-001 and BUG-006.
 
 ### BUG-006 · A user could edit their own profile, including reactivating themselves
 Status: Fixed in repo, not on live. Severity: Critical.
-Found: 2026-12-29, local test while working on BUG-001. Fixed: 2026-12-29, migration `20270110`.
+Found: 2026-12-29, local test while working on BUG-001. Fixed: 2026-12-29, migration `20270123`.
 Symptom: a signed-in user could change `employee_id` on their own profile (the local test cleared it; the policy would also accept another unlinked employee record), and a deactivated user could clear `access_disabled_at` with a session still open.
 Root cause: `20261202_identity_foundation.sql:160` revoked `profiles` from `public, anon` only. The column grant on `display_name` did not remove Supabase's default table-wide update, and `profiles_update_self` checks only the row ID.
 Fix: revoke all table writes, grant back `update (display_name)` only.
@@ -46,7 +53,7 @@ Check after applying: review `profiles` on live for unexpected `employee_id` val
 
 ### BUG-001 · Signed-in users could write tables directly and skip the function checks
 Status: Fixed in repo, not on live. Severity: High.
-Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270110`.
+Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270123`.
 Symptom: through the API, without the app, a caller could change their own lead's status or Do not call, insert call logs that count in performance, or mark their own attendance Present. A team lead could approve leave. Admin, compliance or manager could edit KYC or client records. Lead requests, employees and teams could also be written directly.
 Root cause: `20261203_business_rls.sql:52` and Supabase's default grants gave `authenticated` insert, update and delete; no later migration removed them.
 Fix: revoke table writes on every public table and drop the unused write policies. Only `plans` (admin), `profiles.display_name` and `client_search_events` inserts remain direct.
@@ -56,7 +63,7 @@ Side effect: `npm run check:database -- --write` now fails on these tables, by d
 
 ### BUG-003 · Client record shows a different invoice number from the one issued
 Status: Fixed in repo, not on live. Severity: Medium.
-Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270111`.
+Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: the order has `ST-000001` style numbers; the invoice list on the client record (shown in client search data) had `ST-` plus the first 8 characters of the case ID.
 Root cause: `onboarding_invoice` (`20270105_client_onboarding.sql:263`) built its own number and was not updated when `send_invoice` added `invoice_no`.
 Fix: use `c.invoice_no`. Client records activated earlier keep the old number; correcting them is not decided.
@@ -65,7 +72,7 @@ Regression test: `lead, call, order and activation still work through the functi
 
 ### BUG-004 · A cancelled order's lead drops out of the calling queue
 Status: Fixed in repo, not on live. Severity: Medium.
-Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270111`.
+Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: after `cancel_order`, the lead was "Follow-up" but never appeared in the calling desk queue.
 Root cause: `create_order` clears `callbackDate` (`20270108_requirement_workflows.sql:116`); `cancel_order` (line 453) did not set one; `my_queue` (line 79) requires a date for follow-ups.
 Fix: `cancel_order` sets the follow-up to today. Leads already stuck are not changed; `BACKUP_AND_APPLY.md` has a query that counts them.
@@ -74,7 +81,7 @@ Regression test: `leads come back to the calling queue after a cancelled order o
 
 ### BUG-005 · "Not reachable" without a date leaves the lead stuck
 Status: Fixed in repo, not on live. Severity: Medium.
-Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270111`.
+Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: a caller saved "Not reachable" without a next follow-up. The lead never returned to the queue and was not returned to the pool.
 Root cause: the date is optional for this outcome (`src/app/screens/Calling.tsx:26`, `record_call` at `20270108_requirement_workflows.sql:93`); `my_queue` needs a date for it (line 79); automatic return only takes `New` leads (line 165).
 Fix: `record_call` defaults it to tomorrow at 10:00 India time, and the calling desk says so. The time is our choice; the client has not confirmed a retry rule.
@@ -92,14 +99,41 @@ Regression test: run `npm run build` without the two values; it must stop.
 
 ### BUG-009 · A screen that failed to load left a blank page
 Status: Fixed. Severity: Medium.
-Found: 2026-12-29, reading the code. Fixed: 2026-12-29, `src/app/loadScreen.ts` and `src/app/ErrorBoundary.tsx`.
+Found: 2026-12-29, reading the code. Fixed: on GitHub, `src/app/newest.ts` and `ScreenGuard` in `src/app/StocketicsApp.tsx`. Our own duplicate fix was removed.
 Symptom: after a new version is published, a tab left open asks for screen files that no longer exist, and the whole app goes blank.
 Root cause: screens load on demand and nothing caught a failed load.
 Fix: reload once to get the new version; otherwise show a message with a Reload button.
 Prevention rule: on-demand code needs a visible failure state.
 Regression test: none automated.
 
+### BUG-011 · Two different updates had the same number
+Status: Fixed in repo. Severity: High.
+Found: 2027-01-01, comparing with GitHub. Fixed: 2027-01-01, renumbered.
+Symptom: our `20270110` and `20270111` had the same numbers as two other updates already on live. The migration history would have treated ours as applied, and the security fix could have been skipped.
+Root cause: the numbers were chosen from a local copy that was five commits behind GitHub.
+Fix: renamed to `20270123` and `20270124`.
+Prevention rule: "Never repeat" 13.
+Regression test: none automated.
+
+### BUG-012 · The first version of the fixes would have broken newer features
+Status: Fixed in repo, never applied to live. Severity: High.
+Found: 2027-01-01, before release. Fixed: 2027-01-01, `20270123` and `20270124`.
+Symptom: Notepad could not save, the market list could not be changed, and "Do not call" would no longer close other leads with the same number.
+Root cause: the fix removed write permissions that newer screens use, and replaced `record_call` with a copy older than `20270120`.
+Fix: keep the permissions for `staff_notes` and `market_symbols`, which their policies already limit. Patch `record_call` instead of replacing it.
+Prevention rule: "Never repeat" 14 and 15.
+Regression test: the notepad, market list and "Do not call" tests in `scripts/test-permissions.mjs`.
+
 ## Open
+
+### BUG-010 · Public demo logins on the live site
+Status: Open on live. Severity: Critical.
+Found: 2027-01-01, reading the code; the setting `CRM_DEMO_LOGINS` exists on live. Which roles it holds was not checked.
+Symptom: the `role-login` service gives a working email and password to anyone who asks, without signing in.
+Root cause: `supabase/functions/role-login/index.ts` is public by design, for a client demo.
+Fix: delete the `CRM_DEMO_LOGINS` secret in Supabase, then change the passwords of those accounts or deactivate them. No code change is needed: the buttons hide themselves.
+Prevention rule: "Never repeat" 17.
+Regression test: none.
 
 BUG-002 was found by reading the code and has not been reproduced. Confirm it with a test before fixing.
 

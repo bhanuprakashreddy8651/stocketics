@@ -30,16 +30,16 @@
 | R7 | Do not call leaves the queue | System | Calling desk | Partial | Done |
 | R8 | Create an order when the client pays | BDE/RM | Calling desk, My clients | Partial | Done |
 | R9 | Payment verified or rejected with a reason | Finance | Payment verification | Conflicting | Done |
-| R10 | KYC verified or rejected with a reason | Compliance | KYC and consent | Conflicting | Done, KRA lookup is manual |
-| R11 | Terms sent and consent recorded | Compliance | KYC and consent | Not implemented | Done, sending is manual |
+| R10 | KYC verified or rejected with a reason | Finance | KYC and consent | Conflicting | Done, KRA lookup is manual |
+| R11 | Terms sent and consent recorded | Finance | KYC and consent | Not implemented | Done, sending is manual |
 | R12 | Invoice, then activate | Admin | Onboarding desk, Invoices | Not implemented | Done, sending is manual |
 | R13 | Subscription only after payment, KYC and consent | System | - | Not implemented | Done, enforced in the database |
 | R14 | Research call written, shared, closed | Research | Research calls | Not implemented | Done. Approval removed at the client's request, 29 Dec 2026. Sending is manual |
-| R15 | Call audit and complaints | Compliance | Complaints | Not implemented | Complaints done. Call audit removed at the client's request, 29 Dec 2026 |
+| R15 | Call audit and complaints | Finance | Complaints | Not implemented | Complaints done. Call audit removed at the client's request, 29 Dec 2026 |
 | R16 | Lead requests approved or declined | Manager | Allocate | Partial | Done |
 | R17 | Employees, attendance, leave, exits | HR | Same names | Partial | Done |
 | R18 | Payroll prepared by HR, paid by Finance | HR, Finance | Payroll | Not implemented | Done, amounts are entered by hand |
-| R19 | Company overview, performance, activity log | Super Admin | Same names | Partial | Done |
+| R19 | Dashboard (one shared layout for all eight roles), performance, activity log | Super Admin | Same names | Partial | Done |
 | R20 | Each role sees only its own work | All | - | Partial | Done, enforced in the database |
 | R21 | Lists searchable, filterable and exportable | All | Every table | Partial | Done |
 | R22 | Works on computer and phone | All | Every screen | Partial | Done |
@@ -48,7 +48,7 @@
 
 - **G1. Timing.** Automatic top-ups and returns run when a caller opens the calling desk or a manager or admin presses "Run automatic now". There is no overnight timer yet.
 - **G2. Sending.** The CRM does not email invoices, terms or research calls. It prepares them and records that a person sent them.
-- **G3. KRA.** Compliance checks a KRA website and records the result. An automatic lookup needs a paid provider.
+- **G3. KRA.** Finance checks a KRA website and records the result. An automatic lookup needs a paid provider.
 - **G4. Payroll.** Days absent are shown, but deductions are not calculated.
 - **G5. Old features outside the specification** (market charts, tickets, SMS and mail, recruitment, targets, assets) are not in the new menu. Their code and data are kept.
 - **G6. Lint** could not run on this computer because Windows blocks the tool.
@@ -73,17 +73,16 @@ Screens never decide who may do something. The database functions check the role
 
 | Role | Main permissions |
 |---|---|
-| Super Admin | Everything, including every department's steps |
-| Admin | Verify new clients, invoice, activate, cancel unpaid orders, people, settings, allocation |
-| Manager | Own teams' leads and clients, allocation, lead requests, leave |
+| Super Admin | Sees staff performance, sales, clients, expenses and the market. Changes nothing |
+| Admin | Adds, edits, deletes and restores records in every department. Payment and KYC checks stay with Finance |
+| Manager | Own teams' leads and clients, allocation, lead requests, leave, market |
 | Team Leader | Own team's leads and clients, allocation within the team, own calling |
 | BDE/RM | Own leads and clients only |
-| Finance | Payments and salaries HR has sent |
-| Compliance | KYC, consent, terms, complaints |
+| Finance | Payments, KYC, consent, terms, complaints, expenses, and salaries HR has sent |
 | Research | Research calls, own notes, subscriber list |
-| HR | Employees, attendance, leave, payroll preparation, exits |
+| HR | Adds employees, invites them, builds teams. Attendance, leave, payroll preparation, exits, lead upload |
 
-PAN and other KYC details are visible only to the client's agent, Compliance and Super Admin in the order screens. Nobody can approve their own leave. Research calls need no approval.
+PAN and other KYC details are visible only to the client's agent, Finance, Admin and Super Admin in the order screens. Nobody can approve their own leave. Research calls need no approval.
 
 ## 7. Test results
 
@@ -113,7 +112,7 @@ They replace three existing functions' behaviour: Admin no longer verifies payme
 
 ## 9. Questions for the client
 
-1. Who will use the Finance, Compliance and Research logins?
+1. Who will use the Finance and Research logins?
 2. What is the extra step in client verification mentioned earlier?
 3. What company name, address, GST number and tax should invoices show?
 4. How do research calls reach subscribers: WhatsApp, SMS or email?

@@ -49,7 +49,7 @@ export async function as(db, userId, sql, params = []) {
   finally { await db.exec('reset role'); }
 }
 
-export const ROLES = ['super_admin', 'admin', 'manager', 'team_lead', 'employee', 'finance', 'compliance', 'research', 'hr'];
+export const ROLES = ['super_admin', 'admin', 'manager', 'team_lead', 'employee', 'finance', 'research', 'hr'];
 
 /** One made-up person per role. The manager manages a team led by the team lead, with the employee in it. */
 export async function seed(db) {

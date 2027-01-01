@@ -1,11 +1,9 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './app/app.css'
-import App from './app/StocketicsApp.tsx'
-import { ErrorBoundary } from './app/ErrorBoundary.tsx'
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './app/app.css';
+import './app/birthday.css';
+import App from './app/StocketicsApp.tsx';
+import { clearOldCache } from './app/storage';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary><App /></ErrorBoundary>
-  </StrictMode>,
-)
+clearOldCache();
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

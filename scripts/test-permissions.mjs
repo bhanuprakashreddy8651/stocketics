@@ -19,6 +19,8 @@ const ALLOWED = {
   plans: { INSERT: true, UPDATE: true },               // Settings screen, admin only by policy
   profiles: { UPDATE: ['display_name'] },              // own name only
   client_search_events: { INSERT: ['employee_id', 'search_kind'] },
+  market_symbols: { INSERT: true, DELETE: true },      // market list, research and manager by policy
+  staff_notes: { INSERT: true, UPDATE: true, DELETE: true }, // notepad, own notes only by policy
 };
 
 test('no table allows a direct write beyond the listed exceptions', async () => {
@@ -95,10 +97,10 @@ test('lead, call, order and activation still work through the functions', async 
   for (const kind of ['PAN', 'AADHAAR_FRONT', 'AADHAAR_BACK', 'BANK_PROOF']) await attach(kind);
   await rpc('employee', 'save_onboarding_details', order, JSON.stringify({ pan: 'ABCDE1234F', aadhaar_last4: '0000', dob: '1990-01-01', address: 'Test street', account_last4: '0000', ifsc: 'TEST0000000' }));
   await rpc('employee', 'submit_onboarding_case', order);
-  await rpc('compliance', 'review_kyc', order, true, 'Validated', 'Test KRA', '');
+  await rpc('finance', 'review_kyc', order, true, 'Validated', 'Test KRA', '');
   await rpc('admin', 'save_terms', 'v1', 'These are made-up terms for a test.');
-  await rpc('compliance', 'send_terms', order);
-  await rpc('compliance', 'record_consent', order, 'Agreed by test message');
+  await rpc('finance', 'send_terms', order);
+  await rpc('finance', 'record_consent', order, 'Agreed by test message');
   await rpc('admin', 'send_invoice', order);
   await rpc('admin', 'activate_subscription', order, '2026-01-01', '2026-04-01');
   const done = await one('select stage, invoice_no, client_id from public.onboarding_cases where id = $1', [order]);
@@ -134,6 +136,16 @@ test('leads come back to the calling queue after a cancelled order or an unanswe
   assert.equal(await queued(unanswered), true);
 });
 
+test('the market list is changed only by research and managers', async () => {
+  const add = (role, symbol) => as(db, who(role), `insert into public.market_symbols(symbol, label, kind, added_by) values ($1, 'Test share', 'stock', $2)`, [symbol, who(role)]);
+  for (const role of ['research', 'manager']) await add(role, `${role.toUpperCase()}.NS`);
+  await refused(add('employee', 'EMPLOYEE.NS'), 'employee adds a share');
+  await as(db, who('employee'), `delete from public.market_symbols where symbol = 'RESEARCH.NS'`);
+  assert.ok(await one(`select 1 from public.market_symbols where symbol = 'RESEARCH.NS'`), 'an employee cannot remove it');
+  await as(db, who('research'), `delete from public.market_symbols where symbol in ('RESEARCH.NS', 'MANAGER.NS')`);
+  assert.equal(await one(`select 1 from public.market_symbols where symbol in ('RESEARCH.NS', 'MANAGER.NS')`), undefined);
+});
+
 test('HR work still goes through the functions', async () => {
   await rpc('employee', 'apply_leave', 'Sick Leave', '2026-02-02', '2026-02-02', 'Not well');
   const { id: leave } = await one(`select id from public.leaves where "employeeId" = $1`, [people.employee.employee]);
@@ -155,8 +167,36 @@ test('lead requests, uploads, teams and access changes still work', async () => 
   const result = await rpc('hr', 'confirm_lead_upload', 'test.csv', 'a'.repeat(64), 'Sheet1', 2, 2, '',
     JSON.stringify([{ sourceRow: 2, sourceColumns: [], name: 'Upload Person', phone: '9000000002', language: 'Telugu' }]));
   assert.equal(result.imported, 1);
-  await rpc('admin', 'save_team', null, 'Second team', who('manager'), null);
   const { updated_at: revision } = await one('select updated_at::text from public.profiles where id = $1', [who('finance')]);
   await rpc('admin', 'people_change', who('finance'), 'deactivate', null, null, revision);
   await rpc('employee', 'record_auth_login');
+});
+
+test('functions that change records do not depend on the caller having table access', async () => {
+  const { rows } = await db.query(`select oid::regprocedure::text as name from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f' and not prosecdef
+    and has_function_privilege('authenticated', oid, 'EXECUTE') and prorettype <> 'trigger'::regtype and prosrc ~* '(insert\\s+into|update|delete\\s+from)\\s+public\\.'`);
+  assert.deepEqual(rows.map(r => r.name), []);
+});
+
+test('the notepad works and notes stay private', async () => {
+  const me = who('employee'), other = who('manager');
+  const { rows: [note] } = await as(db, me, `insert into public.staff_notes(title, body) values ('Call list', 'Made-up note') returning id`);
+  await as(db, me, 'update public.staff_notes set done_at = now() where id = $1', [note.id]);
+  assert.ok((await one('select done_at from public.staff_notes where id = $1', [note.id])).done_at);
+  assert.equal((await as(db, other, 'select id from public.staff_notes where id = $1', [note.id])).rows.length, 0, 'others cannot read it');
+  await as(db, other, `update public.staff_notes set body = 'changed' where id = $1`, [note.id]);
+  await as(db, other, 'delete from public.staff_notes where id = $1', [note.id]);
+  assert.equal((await one('select body from public.staff_notes where id = $1', [note.id])).body, 'Made-up note');
+  await refused(as(db, other, `insert into public.staff_notes(user_id, title) values ($1, 'Not mine')`, [me]), 'note for someone else');
+  await as(db, me, 'delete from public.staff_notes where id = $1', [note.id]);
+  assert.equal(await one('select 1 from public.staff_notes where id = $1', [note.id]), undefined);
+});
+
+test('"Do not call" still closes every lead with the same number', async () => {
+  const add = (id, phone) => db.query(`insert into public.leads(id, "clientName", phone, status, response, "assignedToId", "isTeamPool") values ($1, 'Test lead', $2, 'New Lead', 'Fresh', $3, false)`, [id, phone, people.employee.employee]);
+  await add('dnc-1', '9000000077'); await add('dnc-2', '+91 9000000077');
+  await rpc('employee', 'record_call', 'dnc-1', 'Do not call', 'Asked us to stop');
+  const { rows } = await db.query(`select crm_status from public.leads where id in ('dnc-1', 'dnc-2')`);
+  assert.deepEqual(rows.map(r => r.crm_status), ['Do not call', 'Do not call']);
+  await refused(rpc('employee', 'allow_calls', 'dnc-1', 'Wrong click'), 'employee allows calls again');
 });

@@ -1,6 +1,6 @@
 # Back up the live database, then apply the two waiting updates
 
-**Status: not done.** No backup has been taken. `20270110_close_direct_table_writes.sql` (security) and `20270111_follow_up_dates_and_invoice_numbers.sql` (calling queue and invoice numbers) have not been applied. Until `20270110` is, assume [BUG-006 and BUG-001](DEBUG_LOG.md) are open on live: among other things, a deactivated user with an open session can reactivate themselves.
+**Status: not done.** No backup has been taken. `20270123_close_direct_table_writes.sql` (security) and `20270124_follow_up_dates_and_invoice_numbers.sql` (calling queue and invoice numbers) have not been applied. Until `20270123` is, assume [BUG-006 and BUG-001](DEBUG_LOG.md) are open on live: among other things, a deactivated user with an open session can reactivate themselves.
 
 Project: https://supabase.com/dashboard/project/qzfkxurgautpikzbwyvs
 
@@ -61,37 +61,38 @@ where p.pronamespace = 'public'::regnamespace and p.prosecdef;
 
 ```sql
 select version from supabase_migrations.schema_migrations order by version desc limit 5;
--- Expect 20270109 at the top.
+-- Expect 20270122 at the top (seen on live on 1 January 2027).
 ```
 
 Also confirm the live site is the redesigned app. The older one writes to tables directly and would stop saving, so republishing it is no longer a way back.
 
 ## 3. Apply
 
-1. Paste the whole of `supabase/migrations/20270110_close_direct_table_writes.sql` into the SQL Editor and run it. It runs in one transaction and deletes no records.
+1. Paste the whole of `supabase/migrations/20270123_close_direct_table_writes.sql` into the SQL Editor and run it. It runs in one transaction and deletes no records.
 2. Record it, so it is not applied twice later:
 
    ```sql
    insert into supabase_migrations.schema_migrations(version, name)
-   values ('20270110', 'close_direct_table_writes') on conflict (version) do nothing;
+   values ('20270123', 'close_direct_table_writes') on conflict (version) do nothing;
    ```
-3. Do the same with the whole of `supabase/migrations/20270111_follow_up_dates_and_invoice_numbers.sql`. It replaces three functions and changes no records. Then:
+3. Do the same with the whole of `supabase/migrations/20270124_follow_up_dates_and_invoice_numbers.sql`. It changes three functions and no records. Then:
 
    ```sql
    insert into supabase_migrations.schema_migrations(version, name)
-   values ('20270111', 'follow_up_dates_and_invoice_numbers') on conflict (version) do nothing;
+   values ('20270124', 'follow_up_dates_and_invoice_numbers') on conflict (version) do nothing;
    ```
 
 ## 4. Check afterwards
 
 ```sql
--- Expect only: authenticated plans INSERT and UPDATE.
+-- Expect only, all for authenticated: plans INSERT, UPDATE; market_symbols INSERT, DELETE;
+-- staff_notes INSERT, UPDATE, DELETE.
 select grantee, table_name, privilege_type from information_schema.role_table_grants
 where table_schema = 'public' and grantee in ('anon','authenticated','PUBLIC') and privilege_type <> 'SELECT'
 order by 1, 2, 3;
 ```
 
-Then sign in to the app and try: record a call, apply for leave, change your display name.
+Then sign in to the app and try: record a call, apply for leave, change your display name, add and delete a note in Notepad, and (as Research or Manager) add and remove a share in Live market.
 
 Review these for misuse before the fix. Each should return no rows; look into any that do.
 
@@ -112,7 +113,7 @@ join public.profiles p on p.employee_id = e.id
 where e.status = 'Inactive' and p.access_disabled_at is null;
 ```
 
-This counts leads already stuck by BUG-004 and BUG-005. `20270111` prevents new ones but does not touch these; decide whether to give them a follow-up date.
+This counts leads already stuck by BUG-004 and BUG-005. `20270124` prevents new ones but does not touch these; decide whether to give them a follow-up date.
 
 ```sql
 select crm_status, count(*) from public.leads

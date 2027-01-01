@@ -1,5 +1,7 @@
 # Stocketics backend
 
+> Updated 1 January 2027: live has migrations up to `20270122`. Sections 2 to 5 were written before `20270110` to `20270122` and have not been fully revised. Known changes: the Compliance role is retired (Finance does its work), `senior_team_lead` was added, `client_360` was replaced by `find_clients` and `open_client`, and `save_team` by `save_staff_team`. Always check the latest definition in `supabase/migrations/`.
+
 Written 29 December 2026 from the code in this repository. Nothing here was checked against the live database.
 
 **The backend already exists.** It is Supabase: Postgres with row level security (RLS), SQL functions, private storage, Auth and one Edge Function. "Building the backend" means hardening and extending this, not writing a second server.
@@ -26,7 +28,7 @@ React app (src/app) ──► supabase-js with the public anon key
 | Menu per role | `src/app/nav.ts` |
 | Onboarding and other wrappers | `src/api/`, `src/onboarding/` |
 
-Per the redesign report, the database is live with migrations up to `20270109`. **`20270110_close_direct_table_writes.sql` and `20270111_follow_up_dates_and_invoice_numbers.sql` are in the repository and have not been applied to live.**
+The live database has migrations up to `20270122` (checked 1 January 2027). **`20270123_close_direct_table_writes.sql` and `20270124_follow_up_dates_and_invoice_numbers.sql` are in the repository and have not been applied to live.**
 
 ## 2. Roles
 
@@ -72,7 +74,7 @@ Per the redesign report, the database is live with migrations up to `20270109`. 
 
 ## 5. Functions the app calls
 
-"+SA" (super_admin) applies to every function that uses `acts_as` or `require_role`. "Source" is the migration holding the latest definition: M08 = `20270108_requirement_workflows`, M09 = `20270109`, M06 = `20270106`, M05 = `20270105`, M11 = `20270111` (also `cancel_order` and `onboarding_invoice`).
+"+SA" (super_admin) applies to every function that uses `acts_as` or `require_role`. "Source" is the migration holding the latest definition: M08 = `20270108_requirement_workflows`, M09 = `20270109`, M06 = `20270106`, M05 = `20270105`, M24 = `20270124` (also `cancel_order` and `onboarding_invoice`).
 
 ### Leads and calling
 
@@ -82,7 +84,7 @@ Per the redesign report, the database is live with migrations up to `20270109`. 
 | `lead_history(p_lead)` | Anyone who can see the lead | Leads, Calling | M08 |
 | `my_queue()` | Own leads | Calling | M08 |
 | `top_up_my_leads()` | Employee, team lead | Calling | M06 |
-| `record_call(p_lead, p_outcome, p_note, p_follow_up, p_seconds)`. "Not reachable" without a date returns tomorrow at 10:00 | Lead owner | Calling | M11 |
+| `record_call(p_lead, p_outcome, p_note, p_follow_up, p_seconds)`. "Not reachable" without a date returns tomorrow at 10:00 | Lead owner | Calling | M24 |
 | `create_order(p_lead)` | Lead owner | Calling | M08 |
 | `add_lead(p_name, p_phone, p_language, p_city, p_source)` | Admin, manager | Leads | M08 |
 | `check_lead_upload_phones(phones)`, `confirm_lead_upload(...)` | HR, manager, admin | Import | `20261228`, roles widened in M08 |
@@ -146,7 +148,7 @@ Reads (through `db().from()` or `table()` in `core.tsx`):
 
 `list()` in `core.tsx` calls a function, not a table: `list_orders`, `list_subscribers`, `list_lead_requests`.
 
-Writes: `plans` (admin, by RLS policy) and `profiles.display_name`. Since `20270110` these are the only direct writes the API allows, apart from inserts into `client_search_events` (unused by the current app).
+Writes: `plans` (admin, by RLS policy) and `profiles.display_name`. Since `20270123` these are the only direct writes the API allows, apart from `staff_notes` (own notes), `market_symbols` (Research and Manager) and inserts into `client_search_events` (unused by the current app).
 
 ## 6. Edge Function `people-invite`
 
@@ -162,15 +164,15 @@ The invited role must match the employee record's saved role. HR can invite empl
 
 | # | Item | Done when |
 |---|---|---|
-| 1.1 | **Apply `20270110` to live** ([BUG-001 and BUG-006](DEBUG_LOG.md)). Written and tested locally | The checks below this table pass, the migration is applied and the app's main flows work |
+| 1.1 | **Apply `20270123` to live** ([BUG-001 and BUG-006](DEBUG_LOG.md)). Written and tested locally | The checks below this table pass, the migration is applied and the app's main flows work |
 | 1.2 | Limit who reads full PAN in `kyc_records` ([BUG-002](DEBUG_LOG.md)) | Only the roles the client approves can read it |
 | 1.3 | Review the unused older functions and revoke those not needed | Each is revoked or has a written reason to stay |
 | 1.4 | Extend the database tests. `scripts/test-permissions.mjs` covers direct writes and the main flows; `scripts/test-workflows.mjs` runs every function the app uses, with only some refusals checked | Allow and deny are checked per role for every function. The redesign report cites 215 checks; that suite is **not in this repository** |
-| 1.5 | **Apply `20270111` to live** ([BUG-003, BUG-004 and BUG-005](DEBUG_LOG.md)). Written and tested locally | Applied, and the client has decided what to do with leads already stuck |
+| 1.5 | **Apply `20270124` to live** ([BUG-003, BUG-004 and BUG-005](DEBUG_LOG.md)). Written and tested locally | Applied, and the client has decided what to do with leads already stuck |
 
 Step-by-step manual backup and apply guide: [BACKUP_AND_APPLY.md](BACKUP_AND_APPLY.md).
 
-**Before applying `20270110`:**
+**Before applying `20270123`:**
 
 1. Take a backup.
 2. Every owner returned by this read-only query must have `rolsuper` or `rolbypassrls` true. Otherwise the write functions would be blocked, so do not apply. The local test cannot show this.
@@ -204,9 +206,9 @@ Backups with a tested restore, a staging Supabase project separate from live, CI
 
 | Command | What it really checks |
 |---|---|
-| `npm test` | 27 tests in four files that run side by side. 8 on field mapping, password links and migration text; 9 build an in-memory Postgres (PGlite) from `schema.sql` and all migrations, then check direct writes and the main flows; 3 (`scripts/test-contract.mjs`) check that every database call in the app names a function, arguments, table and columns that exist and are allowed; 7 (`scripts/test-workflows.mjs`) run every function the app uses at least once and load each role's screens. All passed on 29 December 2026. Supabase's Auth, Storage and default grants are imitated by `scripts/local-database.mjs`, so it is not a full Supabase |
+| `npm test` | 31 tests in four files that run side by side. 8 on field mapping, password links and migration text; 13 build an in-memory Postgres (PGlite) from `schema.sql` and all migrations, then check direct writes and the main flows; 3 (`scripts/test-contract.mjs`) check that every database call in the app names a function, arguments, table and columns that exist and are allowed; 7 (`scripts/test-workflows.mjs`) run most functions the app uses (37 newer ones are still listed as `notYet`) and load each role's screens. All passed on 1 January 2027. Supabase's Auth, Storage and default grants are imitated by `scripts/local-database.mjs`, so it is not a full Supabase |
 | `npm run build` | Type check, build, secret scan of `dist/`. Stops if the Supabase address or publishable key is missing |
-| `npm run check:database` | Connects to the configured project and covers the older collections only. `--write` creates test rows: never use it on live. After `20270110` its writes are refused |
+| `npm run check:database` | Connects to the configured project and covers the older collections only. `--write` creates test rows: never use it on live. After `20270123` its writes are refused |
 
 ## 9. Stale documents
 

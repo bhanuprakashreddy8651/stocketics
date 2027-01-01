@@ -4,6 +4,8 @@ Written 29 December 2026. The app is a static site (`dist/`) that talks directly
 
 Do the steps in order. **Do not let staff in before step 2 is finished**: without it, a deactivated user can switch their own access back on ([BUG-006](docs/DEBUG_LOG.md)).
 
+> **The CRM is already live** (checked 1 January 2027). Read [docs/UPDATES.md](docs/UPDATES.md) for what is waiting and what to do first.
+
 ## 1. Connect the app to the database
 
 1. Supabase dashboard > Project Settings > API: copy the project address and the **publishable (anon)** key. Never use the secret or service-role key.
@@ -12,7 +14,7 @@ Do the steps in order. **Do not let staff in before step 2 is finished**: withou
 
 ## 2. Update the database
 
-Follow [docs/BACKUP_AND_APPLY.md](docs/BACKUP_AND_APPLY.md): back up, run its checks, then apply `20270110` and `20270111`.
+Follow [docs/BACKUP_AND_APPLY.md](docs/BACKUP_AND_APPLY.md): back up, run its checks, then apply `20270123` and `20270124`.
 
 ## 3. Set up sign-in and invitations
 
@@ -30,7 +32,7 @@ If the project has no administrator yet, use "First administrator" below.
 
 Both hosts build from Git, so commit and push first. Include the **new** files (`git add` them; `git commit -a` leaves them out and the build fails). Before pushing, make sure the GitHub repository is private, or finish step 2: `docs/DEBUG_LOG.md` describes a security hole that stays open on the live database until then.
 
-Finish step 2 before publishing as well. The calling desk tells callers that an unanswered lead returns tomorrow at 10 am, which is true only after `20270111`.
+Finish step 2 before publishing as well. Without `20270124`, a lead saved as "Not reachable" with no date drops out of the calling queue.
 
 Choose one. Both already have their settings in this repository.
 

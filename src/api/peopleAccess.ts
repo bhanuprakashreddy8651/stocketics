@@ -1,19 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
-export const peopleRoles = ['employee', 'team_lead', 'manager', 'hr', 'senior_hr', 'admin', 'super_admin', 'finance', 'compliance', 'research'] as const;
-export type PeopleRole = typeof peopleRoles[number];
-export const peopleRoleLabels: Record<PeopleRole, string> = {
-  employee: 'Employee', team_lead: 'Team leader', manager: 'Manager', hr: 'HR',
-  senior_hr: 'Senior HR', admin: 'Administrator', super_admin: 'Super administrator', finance: 'Finance', compliance: 'Compliance', research: 'Research',
-};
-
-export function directoryRole(value: string | undefined): PeopleRole | undefined {
-  const normalized = value?.trim().toLowerCase().replace(/[ -]+/g, '_');
-  const role = normalized === 'team_leader' ? 'team_lead' : normalized === 'human_resources' ? 'hr' : normalized === 'administrator' ? 'admin' : normalized;
-  return peopleRoles.find(candidate => candidate === role);
-}
-
+export type PeopleRole = 'employee' | 'senior_team_lead' | 'team_lead' | 'manager' | 'hr' | 'senior_hr' | 'admin' | 'super_admin' | 'finance' | 'research';
 export interface PersonAccess {
   id: string;
   email: string | null;
@@ -40,15 +28,10 @@ function client() {
   return supabase;
 }
 
-export async function loadPeopleDirectory(staffOnly = false): Promise<PeopleDirectory> {
-  const { data, error } = await client().rpc(staffOnly ? 'hr_invite_directory' : 'people_directory');
+export async function loadPeopleDirectory(): Promise<PeopleDirectory> {
+  const { data, error } = await client().rpc('people_directory');
   if (error) throw new Error(error.message);
   return data as PeopleDirectory;
-}
-
-export async function createPeopleTeam(name: string, manager: string) {
-  const { error } = await client().rpc('people_create_team', { team_name: name, manager: manager || null });
-  if (error) throw new Error(error.message);
 }
 
 export async function changePersonAccess(person: PersonAccess, action: 'role' | 'team' | 'deactivate', role: PeopleRole | null, team: string | null) {

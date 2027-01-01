@@ -13,7 +13,7 @@ do $$ declare t record; p record; begin
   -- grant cannot silently bring the old access back. "for all" policies also allow
   -- reading, so they stay.
   for p in select tablename, policyname from pg_policies where schemaname = 'public' and cmd in ('INSERT','UPDATE','DELETE')
-      and tablename not in ('plans','client_search_events') and not (tablename = 'profiles' and policyname = 'profiles_update_self') loop
+      and tablename not in ('plans','client_search_events','market_symbols') and not (tablename = 'profiles' and policyname = 'profiles_update_self') loop
     execute format('drop policy %I on public.%I', p.policyname, p.tablename);
   end loop;
 end $$;
@@ -22,6 +22,8 @@ end $$;
 grant insert, update on public.plans to authenticated;
 grant update (display_name) on public.profiles to authenticated;
 grant insert (employee_id, search_kind) on public.client_search_events to authenticated;
+grant insert, delete on public.market_symbols to authenticated;
+grant insert, update, delete on public.staff_notes to authenticated;
 
 notify pgrst, 'reload schema';
 commit;

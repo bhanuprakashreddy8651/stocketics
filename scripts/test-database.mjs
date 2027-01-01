@@ -9,7 +9,7 @@ async function load(relative, replacements = {}) {
   for (const [specifier, replacement] of Object.entries(replacements)) js = js.replaceAll(`'${specifier}'`, `'${replacement}'`);
   return import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
 }
-const { encodeRecord, decodeRecord, databaseError } = await load('../src/api/databaseRecords.ts');
+const { encodeRecord, decodeRecord, databaseError } = await load('./databaseRecords.ts');
 const { readPasswordSetupLink } = await load('../src/api/passwordSetup.ts');
 
 test('lead languages put the preferred choices first and sort the rest alphabetically', async () => {
@@ -55,7 +55,7 @@ test('unknown fields fail explicitly instead of silently losing information', ()
 });
 
 test('additive migration covers every supported database field', async () => {
-  const { PORTAL_COLUMNS } = await load('../src/api/databaseRecords.ts');
+  const { PORTAL_COLUMNS } = await load('./databaseRecords.ts');
   const schema = await fs.readFile(new URL('../supabase/schema.sql', import.meta.url), 'utf8');
   const migrationDir = new URL('../supabase/migrations/', import.meta.url);
   const migrationFiles = (await fs.readdir(migrationDir)).filter(file => file.endsWith('.sql'));
