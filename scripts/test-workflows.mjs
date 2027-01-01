@@ -122,11 +122,9 @@ test('every role can load what its screens load', async () => {
 });
 
 test('no database function used by the app is left without a test that runs it', async () => {
-  const tests = (await Promise.all(['test-permissions.mjs', 'test-workflows.mjs'].map(f => fs.readFile(new URL(f, import.meta.url), 'utf8')))).join('\n');
+  const tests = (await Promise.all(['test-permissions.mjs', 'test-workflows.mjs', 'test-staff-tools.mjs'].map(f => fs.readFile(new URL(f, import.meta.url), 'utf8')))).join('\n');
   // Declared in the source, but no screen uses them.
   const unused = ['staff_team_directory', 'staff_team_candidates', 'create_staff_team', 'people_create_team', 'hr_invite_directory', 'start_onboarding'];
-  // Added from GitHub without a test that runs them. Remove a name when its test is written; never add one.
-  const notYet = ['i_am_here', 'save_thought', 'set_birthday', 'open_staff_document', 'save_staff_profile', 'answer_profile_change', 'ask_profile_change', 'ask_password_reset', 'decide_password_request', 'remove_thought', 'save_thoughts', 'save_rule', 'confirm_rules', 'remove_rule', 'read_team_chat', 'send_team_message', 'announce_to_teams', 'remove_advance', 'save_advance', 'staff_languages', 'set_staff_languages', 'update_employee', 'person_report', 'set_call_price', 'delete_staff_team', 'save_staff_team', 'update_lead', 'save_expense', 'decide_expense', 'remove_record', 'team_leads', 'raise_complaint', 'restore_record', 'leave_to_decide', 'open_client', 'move_follow_up', 'seen_client_alerts'];
   const names = [...new Set(databaseCalls(appFiles()).calls.filter(c => c.kind === 'function').map(c => c.name))];
-  assert.deepEqual(names.filter(name => !unused.includes(name) && !notYet.includes(name) && !tests.includes(`'${name}'`) && !tests.includes(`public.${name}(`) && !tests.includes(` ${name}: [`) && !tests.includes(` ${name}: ROLES`)), []);
+  assert.deepEqual(names.filter(name => !unused.includes(name) && !tests.includes(`'${name}'`) && !tests.includes(`public.${name}(`) && !tests.includes(` ${name}: [`) && !tests.includes(` ${name}: ROLES`)), []);
 });

@@ -15,12 +15,21 @@ What changed, what is live and what is waiting. Newest first. Bugs are in [DEBUG
 | 5 | Apply `20270123` (security), then `20270124` (calling queue, invoice numbers) | Applied by someone else | Found on live 1 January 2027, both fixes confirmed |
 | 6 | Set up custom SMTP: live can send only 2 emails an hour | Owner | Not done |
 | 7 | Raise the minimum password length from 6 to 12 in Supabase | Owner | Not done |
-| 8 | Write tests for the newer functions listed as `notYet` in `scripts/test-workflows.mjs` | Developer | Open |
+| 8 | Tests for the 37 newer functions | Claude | Done 1 January 2027 on the local copy (`scripts/test-staff-tools.mjs`) |
 | 9 | Decide who may read full PAN ([BUG-002](DEBUG_LOG.md)) | Client | Open |
 | 10 | Get the code of the live site pushed to GitHub: live has a part (`LeadCounts`) that GitHub does not | Publisher of the live site | Waiting |
 | 11 | One lead has no follow-up date and is missing from the calling queue (BUG-004, BUG-005) | Client decides | Open |
 
 ## History
+
+### 1 January 2027 · Tests for the staff tools
+
+Tests only. Nothing on live changed.
+
+- New `scripts/test-staff-tools.mjs`: runs the 37 newer functions (profiles, teams, chat, advances, expenses, rules, thoughts, password requests, deleted records) and checks refusals for the main ones.
+- `npm test` now has 45 tests in five files, all passing.
+- Database updates: none.
+- Frontend changes: none.
 
 ### 1 January 2027 · Branch `fix/secure-live-database`
 

@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/check-dist-secrets.mjs",
     "lint": "oxlint",
-    "test": "node --test scripts/test-database.mjs scripts/test-permissions.mjs scripts/test-contract.mjs scripts/test-workflows.mjs",
+    "test": "node --test scripts/test-database.mjs scripts/test-permissions.mjs scripts/test-contract.mjs scripts/test-workflows.mjs scripts/test-staff-tools.mjs",
     "preview": "vite preview",
     "test:database": "node --test scripts/test-database.mjs",
     "check:database": "node --experimental-websocket scripts/check-database.mjs"
