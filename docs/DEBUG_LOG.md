@@ -37,12 +37,12 @@ Prevention rule:
 Regression test:
 ```
 
-## Fixed in the repository, not yet on the live database
+## Fixed
 
-BUG-001 and BUG-003 to BUG-006 were reproduced and then fixed on a local in-memory copy on 29 December 2026. **They stay open on live until `20270123` (BUG-001, BUG-006) and `20270124` (BUG-003 to BUG-005) are applied.** BUG-008 is a build check. BUG-009 was fixed separately on GitHub. On 1 January 2027 a read-only check confirmed that live still has the permissions behind BUG-001 and BUG-006.
+BUG-001 and BUG-003 to BUG-006 were reproduced and then fixed on a local in-memory copy on 29 December 2026. **Both updates, `20270123` and `20270124`, were confirmed on live on 1 January 2027.** BUG-008 is a build check. BUG-009 was fixed separately on GitHub.
 
 ### BUG-006 · A user could edit their own profile, including reactivating themselves
-Status: Fixed in repo, not on live. Severity: Critical.
+Status: Fixed, on live since 1 January 2027. Severity: Critical.
 Found: 2026-12-29, local test while working on BUG-001. Fixed: 2026-12-29, migration `20270123`.
 Symptom: a signed-in user could change `employee_id` on their own profile (the local test cleared it; the policy would also accept another unlinked employee record), and a deactivated user could clear `access_disabled_at` with a session still open.
 Root cause: `20261202_identity_foundation.sql:160` revoked `profiles` from `public, anon` only. The column grant on `display_name` did not remove Supabase's default table-wide update, and `profiles_update_self` checks only the row ID.
@@ -52,7 +52,7 @@ Regression test: `a user cannot change which employee they are or reactivate the
 Check after applying: review `profiles` on live for unexpected `employee_id` values, and re-check deactivated accounts.
 
 ### BUG-001 · Signed-in users could write tables directly and skip the function checks
-Status: Fixed in repo, not on live. Severity: High.
+Status: Fixed, on live since 1 January 2027. Severity: High.
 Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270123`.
 Symptom: through the API, without the app, a caller could change their own lead's status or Do not call, insert call logs that count in performance, or mark their own attendance Present. A team lead could approve leave. Admin, compliance or manager could edit KYC or client records. Lead requests, employees and teams could also be written directly.
 Root cause: `20261203_business_rls.sql:52` and Supabase's default grants gave `authenticated` insert, update and delete; no later migration removed them.
@@ -62,7 +62,7 @@ Regression test: `scripts/test-permissions.mjs`.
 Side effect: `npm run check:database -- --write` now fails on these tables, by design. Anything outside this repo that writes tables directly would stop working too.
 
 ### BUG-003 · Client record shows a different invoice number from the one issued
-Status: Fixed in repo, not on live. Severity: Medium.
+Status: Fixed, on live since 1 January 2027. Severity: Medium.
 Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: the order has `ST-000001` style numbers; the invoice list on the client record (shown in client search data) had `ST-` plus the first 8 characters of the case ID.
 Root cause: `onboarding_invoice` (`20270105_client_onboarding.sql:263`) built its own number and was not updated when `send_invoice` added `invoice_no`.
@@ -71,7 +71,7 @@ Prevention rule: one source for each business number.
 Regression test: `lead, call, order and activation still work through the functions`.
 
 ### BUG-004 · A cancelled order's lead drops out of the calling queue
-Status: Fixed in repo, not on live. Severity: Medium.
+Status: Fixed, on live since 1 January 2027. Severity: Medium.
 Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: after `cancel_order`, the lead was "Follow-up" but never appeared in the calling desk queue.
 Root cause: `create_order` clears `callbackDate` (`20270108_requirement_workflows.sql:116`); `cancel_order` (line 453) did not set one; `my_queue` (line 79) requires a date for follow-ups.
@@ -80,7 +80,7 @@ Prevention rule: "Never repeat" 10.
 Regression test: `leads come back to the calling queue after a cancelled order or an unanswered call`.
 
 ### BUG-005 · "Not reachable" without a date leaves the lead stuck
-Status: Fixed in repo, not on live. Severity: Medium.
+Status: Fixed, on live since 1 January 2027. Severity: Medium.
 Found: 2026-12-29, reading the code; reproduced locally. Fixed: 2026-12-29, migration `20270124`.
 Symptom: a caller saved "Not reachable" without a next follow-up. The lead never returned to the queue and was not returned to the pool.
 Root cause: the date is optional for this outcome (`src/app/screens/Calling.tsx:26`, `record_call` at `20270108_requirement_workflows.sql:93`); `my_queue` needs a date for it (line 79); automatic return only takes `New` leads (line 165).

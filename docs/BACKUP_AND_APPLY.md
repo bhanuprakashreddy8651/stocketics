@@ -1,6 +1,6 @@
 # Back up the live database, then apply the two waiting updates
 
-**Status: not done.** No backup has been taken. `20270123_close_direct_table_writes.sql` (security) and `20270124_follow_up_dates_and_invoice_numbers.sql` (calling queue and invoice numbers) have not been applied. Until `20270123` is, assume [BUG-006 and BUG-001](DEBUG_LOG.md) are open on live: among other things, a deactivated user with an open session can reactivate themselves.
+**Status: both updates are on live and a backup exists (1 January 2027).** The backup was taken after the updates, so its `public-schema.sql` shows the new permissions, not the old ones. Keep this guide for the next update.
 
 Project: https://supabase.com/dashboard/project/qzfkxurgautpikzbwyvs
 

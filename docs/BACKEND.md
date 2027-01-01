@@ -1,6 +1,6 @@
 # Stocketics backend
 
-> Updated 1 January 2027: live has migrations up to `20270122`. Sections 2 to 5 were written before `20270110` to `20270122` and have not been fully revised. Known changes: the Compliance role is retired (Finance does its work), `senior_team_lead` was added, `client_360` was replaced by `find_clients` and `open_client`, and `save_team` by `save_staff_team`. Always check the latest definition in `supabase/migrations/`.
+> Updated 1 January 2027: live has migrations up to `20270124`. Sections 2 to 5 were written before `20270110` to `20270122` and have not been fully revised. Known changes: the Compliance role is retired (Finance does its work), `senior_team_lead` was added, `client_360` was replaced by `find_clients` and `open_client`, and `save_team` by `save_staff_team`. Always check the latest definition in `supabase/migrations/`.
 
 Written 29 December 2026 from the code in this repository. Nothing here was checked against the live database.
 
@@ -28,7 +28,7 @@ React app (src/app) ──► supabase-js with the public anon key
 | Menu per role | `src/app/nav.ts` |
 | Onboarding and other wrappers | `src/api/`, `src/onboarding/` |
 
-The live database has migrations up to `20270122` (checked 1 January 2027). **`20270123_close_direct_table_writes.sql` and `20270124_follow_up_dates_and_invoice_numbers.sql` are in the repository and have not been applied to live.**
+The live database has migrations up to `20270124` (checked 1 January 2027).
 
 ## 2. Roles
 
@@ -164,11 +164,11 @@ The invited role must match the employee record's saved role. HR can invite empl
 
 | # | Item | Done when |
 |---|---|---|
-| 1.1 | **Apply `20270123` to live** ([BUG-001 and BUG-006](DEBUG_LOG.md)). Written and tested locally | The checks below this table pass, the migration is applied and the app's main flows work |
+| 1.1 | **Done:** `20270123` is on live ([BUG-001 and BUG-006](DEBUG_LOG.md)). Written and tested locally | The checks below this table pass, the migration is applied and the app's main flows work |
 | 1.2 | Limit who reads full PAN in `kyc_records` ([BUG-002](DEBUG_LOG.md)) | Only the roles the client approves can read it |
 | 1.3 | Review the unused older functions and revoke those not needed | Each is revoked or has a written reason to stay |
 | 1.4 | Extend the database tests. `scripts/test-permissions.mjs` covers direct writes and the main flows; `scripts/test-workflows.mjs` runs every function the app uses, with only some refusals checked | Allow and deny are checked per role for every function. The redesign report cites 215 checks; that suite is **not in this repository** |
-| 1.5 | **Apply `20270124` to live** ([BUG-003, BUG-004 and BUG-005](DEBUG_LOG.md)). Written and tested locally | Applied, and the client has decided what to do with leads already stuck |
+| 1.5 | **Done:** `20270124` is on live ([BUG-003, BUG-004 and BUG-005](DEBUG_LOG.md)). Written and tested locally | Applied, and the client has decided what to do with leads already stuck |
 
 Step-by-step manual backup and apply guide: [BACKUP_AND_APPLY.md](BACKUP_AND_APPLY.md).
 
