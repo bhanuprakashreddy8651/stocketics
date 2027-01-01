@@ -5,6 +5,8 @@ import { call, CountsContext, go, initials, MeContext, ROLE_NAMES, toast, useCha
 import { allowed, CAN_SEARCH, NAV, SCREENS, type ScreenId } from './nav';
 import { useSession } from './session';
 import { DemoBar, type Demo } from './DemoBar';
+import { ErrorBoundary } from './ErrorBoundary';
+import { loadScreen } from './loadScreen';
 import { SignIn } from './SignIn';
 import { Empty, Host, openForm, Skeleton } from './ui';
 import { Calendar, MonthEnd } from './TopBar';
@@ -12,7 +14,7 @@ import { setTheme, useTheme } from './theme';
 import { ClientSearch } from './screens/ClientSearch';
 
 type Screen = LazyExoticComponent<ComponentType>;
-const from = <M,>(load: () => Promise<M>, name: keyof M): Screen => lazy(async () => ({ default: (await load())[name] as ComponentType }));
+const from = <M,>(load: () => Promise<M>, name: keyof M): Screen => lazy(async () => ({ default: (await loadScreen(load))[name] as ComponentType }));
 const boards = () => import('./screens/Boards'), leads = () => import('./screens/Leads'), orders = () => import('./screens/Orders'), research = () => import('./screens/Research'), quality = () => import('./screens/Quality'), hr = () => import('./screens/Hr'), setup = () => import('./screens/Setup');
 const VIEWS: Record<ScreenId, Screen> = {
   overview: from(boards, 'Overview'), performance: from(boards, 'Performance'), floor: from(boards, 'FloorBoard'), team: from(boards, 'TeamBoard'), activity: from(setup, 'ActivityLog'), people: from(setup, 'People'), settings: from(setup, 'Settings'),
@@ -58,7 +60,7 @@ export function Shell({ me, signOut, demo }: { me: Me; signOut: () => void; demo
       <div className="top-end"><MonthEnd sales={counts?.orders.sales_month} /><button className="btn icon" aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}</button>
       <div className="pop"><button className="btn icon" aria-label={`Waiting for you: ${waiting.length}`} aria-expanded={bell} onClick={() => setBell(!bell)}><Bell size={17} />{waiting.length > 0 && <span className="dot">{waiting.length}</span>}</button>
         {bell && <div className="pop-panel"><h3>Waiting for you</h3>{waiting.length ? waiting.map(i => { const { label, icon: Icon, badge } = SCREENS[i]; return <button key={i} className="line" onClick={() => { setBell(false); go(i); }}><Icon size={17} />{label}<strong style={{ marginLeft: 'auto' }} className="num">{badge!(counts!)}</strong></button>; }) : <Empty title="You are up to date" />}</div>}</div></div></header>{demo && <DemoBar demo={demo} />}
-      <main className="main"><nav className="crumbs" aria-label="You are here"><a href={`#/${items[0]}`}><Home size={16} /><span>/ Home</span></a><span>/ {group.title}</span><span>/ {SCREENS[id].label}</span></nav><Suspense key={id} fallback={<Skeleton lines={6} />}><View /></Suspense></main></div>
+      <main className="main"><nav className="crumbs" aria-label="You are here"><a href={`#/${items[0]}`}><Home size={16} /><span>/ Home</span></a><span>/ {group.title}</span><span>/ {SCREENS[id].label}</span></nav><ErrorBoundary key={id}><Suspense fallback={<Skeleton lines={6} />}><View /></Suspense></ErrorBoundary></main></div>
   </div>{query && <ClientSearch query={query} onClose={() => setQuery('')} />}</CountsContext.Provider></MeContext.Provider>;
 }
 export default function StocketicsApp() {

@@ -42,3 +42,6 @@ backend/pb_data/
 .wrangler/
 .claude/worktrees/
 supabase/.temp/
+
+# Database backups contain customer data: never commit
+/backup/

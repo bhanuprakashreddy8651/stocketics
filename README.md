@@ -6,6 +6,7 @@ A role-based sales and client onboarding CRM, built with React, TypeScript and V
 
 ```powershell
 npm install
+copy .env.example .env.local   # then fill in the two VITE_ values
 npm run dev
 ```
 
@@ -26,6 +27,6 @@ Then open http://localhost:5173. The database address comes from `.env.local`, s
 | Database rules | `supabase/migrations/` |
 | Staff invitations | `supabase/functions/people-invite/` |
 
-`docs/CRM_REDESIGN_REPORT.md` covers the workflows, roles and permissions.
+`docs/CRM_REDESIGN_REPORT.md` covers the workflows, roles and permissions. `DEPLOYMENT.md` explains how to put it live.
 
 Never run `supabase/schema.sql` on a live database. It is kept only for the automated tests.

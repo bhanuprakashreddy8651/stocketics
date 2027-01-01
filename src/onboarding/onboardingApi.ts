@@ -99,8 +99,6 @@ export const submitPayment = (id: string, v: { service: string; months: number; 
 export const reviewPayment = (id: string, decision: 'VERIFY' | 'RETURN' | 'REJECT', note: string) => call('review_onboarding_payment', { p_case: id, p_decision: decision, p_note: note });
 export const saveDetails = (id: string, details: Record<string, string>) => call('save_onboarding_details', { p_case: id, p_details: details });
 export const submitCase = (id: string) => call('submit_onboarding_case', { p_case: id });
-export const reviewCase = (id: string, v: { decision: 'APPROVE' | 'RETURN' | 'REJECT'; kycOk: boolean; kraStatus: string; kraReference: string; note: string }) =>
-  call('review_onboarding_case', { p_case: id, p_decision: v.decision, p_kyc_ok: v.kycOk, p_kra_status: v.kraStatus, p_kra_reference: v.kraReference, p_note: v.note });
 export const startRenewal = (id: string) => call<string>('start_renewal', { p_case: id });
 
 /** Lets other screens open a particular case after switching to the onboarding page. */
