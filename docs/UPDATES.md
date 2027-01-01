@@ -10,7 +10,7 @@ What changed, what is live and what is waiting. Newest first. Bugs are in [DEBUG
 |---|---|---|---|
 | 1 | Delete the `CRM_DEMO_LOGINS` secret, then change those accounts' passwords ([BUG-010](DEBUG_LOG.md)) | Owner, Supabase dashboard | Not done |
 | 2 | Make the GitHub repository private | Owner | Not done |
-| 3 | Replace the Supabase access token and the password that were shared in chat | Owner | Not done |
+| 3 | Replace the Supabase access token and the password that were shared in chat | Owner | After launch, before users are let in (owner's decision, 1 January 2027) |
 | 4 | Back up the live database: none existed ([guide](BACKUP_AND_APPLY.md)) | Owner | Not done |
 | 5 | Apply `20270123` (security), then `20270124` (calling queue, invoice numbers) | After 4 | Not applied |
 | 6 | Set up custom SMTP: live can send only 2 emails an hour | Owner | Not done |
