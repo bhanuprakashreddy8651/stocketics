@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Loader2, Megaphone, Send, UsersRound } from 'lucide-react';
-import { call, check, count, day, db, refresh, ROLE_NAMES, personName, useAction, useData, useMe, when, type Role } from '../core';
+import { call, check, count, day, db, refresh, ROLE_NAMES, personName, useAction, useData, useMe, useRoute, when, type Role } from '../core';
 import { openForm } from '../forms';
 import { Avatar, Badge, Card, Dialog, Empty, Failed, Page, Skeleton } from '../ui';
 
@@ -22,7 +22,7 @@ function Talk({ room, back }: { room: Room; back: () => void }) {
 }
 const announce = (rooms: Room[]) => openForm({ title: 'Message all my teams', lead: rooms.map(r => r.name).join(', '), submit: 'Send to all', done: 'Sent to every team.', fields: [{ name: 'b', label: 'Message', type: 'textarea', required: true, placeholder: 'Target for today, a meeting time\u2026' }], save: v => call('announce_to_teams', { p_body: v.b }) });
 export function Chat() {
-  const rooms = useData(() => call<Room[]>('my_chats'), [], 'chats'); const { reload } = rooms; const [chosen, setChosen] = useState(''); useEffect(() => { const t = setInterval(reload, 20000); return () => clearInterval(t); }, [reload]);
+  const rooms = useData(() => call<Room[]>('my_chats'), [], 'chats'); const { reload } = rooms; const asked = useRoute()[1] ?? ''; const [chosen, setChosen] = useState(asked); useEffect(() => { const t = setInterval(reload, 20000); return () => clearInterval(t); }, [reload]);
   const all = rooms.data ?? []; const led = all.filter(r => r.leads); const room = all.find(r => r.id === chosen) ?? (all.length === 1 || window.innerWidth > 860 ? all[0] : undefined);
   return <Page title="Team chat" lead="Talk to your team. Client numbers cannot be shared here." actions={led.length > 1 && <button className="btn primary" onClick={() => announce(led)}><Megaphone size={16} />Message all my teams</button>}>{rooms.error ? <Card><Failed error={rooms.error} retry={rooms.reload} /></Card> : !rooms.data ? <Card><Skeleton /></Card> : !all.length ? <Card><Empty title="You are not in a team yet">HR adds you to a team, and its chat opens here.</Empty></Card>
     : <div className={`chat-grid ${all.length === 1 ? 'is-one' : ''} ${room && chosen ? 'is-open' : ''}`}>{all.length > 1 && <nav className="card chat-rooms" aria-label="Chats">{all.map(r => <button key={r.id} aria-current={r.id === room?.id || undefined} onClick={() => setChosen(r.id)}><span className="team-badge"><UsersRound size={17} /></span><span className="grow"><strong>{r.name}</strong><small>{r.last_body ? `${personName(r.last_name)}: ${r.last_body}` : 'No messages yet'}</small></span>{r.unread > 0 && <b className="num">{r.unread}</b>}</button>)}</nav>}{room && <Talk key={room.id} room={room} back={() => setChosen('')} />}</div>}</Page>;

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dark';
 const key = 'crm:theme'; const listeners = new Set<() => void>();
 let theme: Theme = (() => { try { return localStorage.getItem(key) === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } })();
 document.documentElement.dataset.theme = theme;

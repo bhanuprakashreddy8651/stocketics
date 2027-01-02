@@ -5,7 +5,7 @@ import { tradingHours } from './marketHours';
 
 /* Live prices. They come from the "market" service in Supabase, which reads a free public feed. */
 export type Kind = 'index' | 'stock' | 'commodity' | 'forex';
-export interface Instrument { symbol: string; label: string; kind: Kind; position: number }
+interface Instrument { symbol: string; label: string; kind: Kind; position: number }
 export type Candle = [time: number, open: number, high: number, low: number, close: number, volume: number];
 export interface Quote { symbol: string; price: number; previous: number; low: number | null; high: number | null; currency: string; time: number; points: [number, number][]; candles?: Candle[] }
 export interface LiveCall { id: string; symbol: string; segment: string; side: 'Buy' | 'Sell'; timeframe: string; entry: number; target: number; target2: number | null; stop_loss: number; plans: string[]; status: 'Shared' | 'Closed'; result: string | null; exit_price: number | null; author_name: string; shared_at: string | null; closed_at: string | null; last_price: number | null; last_price_at: string | null }
@@ -47,7 +47,7 @@ export const priced = (n: number, currency = 'INR') => `${currency === 'USD' ? '
 export const time = (at: number) => new Date(at).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
 export const timeFull = (at: number) => new Date(at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata' });
 /** On a holiday no new price arrives, so an old price also means closed. */
-export const isOpen = (index?: Quote, now = Date.now()) => tradingHours(now) && !!index && now / 1000 - index.time < 1800;
+const isOpen = (index?: Quote, now = Date.now()) => tradingHours(now) && !!index && now / 1000 - index.time < 1800;
 
 /** The shared list, the open calls and their prices. Prices refresh every 30 seconds while the screen is being looked at. */
 export function useMarket() {

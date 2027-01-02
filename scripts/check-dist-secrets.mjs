@@ -23,7 +23,8 @@ for (const file of files) {
   if (/\b(?:admin123|manager123|hr123|employee123|teamlead123)\b/i.test(content)) {
     findings.push(`${file}: known demo credential`);
   }
-  for (const token of content.match(/[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/g) || []) {
+  // Starting only at the beginning of a run keeps this fast on large files.
+  for (const token of content.match(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{30,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/g) || []) {
     try {
       const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
       if (payload.role === 'service_role') findings.push(`${file}: Supabase service-role JWT`);

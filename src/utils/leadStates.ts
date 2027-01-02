@@ -14,6 +14,9 @@ const aliases = new Map([
   ['wb', 'West Bengal'], ['mp', 'Madhya Pradesh'], ['gj', 'Gujarat'], ['gujrat', 'Gujarat'], ['orissa', 'Odisha'],
   ['pondicherry', 'Puducherry'], ['uttaranchal', 'Uttarakhand'], ['newdelhi', 'Delhi'], ['nctofdelhi', 'Delhi'],
   ['jammukashmir', 'Jammu and Kashmir'], ['jk', 'Jammu and Kashmir'],
+  ['telengana', 'Telangana'], ['telangna', 'Telangana'], ['andrapradesh', 'Andhra Pradesh'], ['andhrapradhesh', 'Andhra Pradesh'], ['tamilnad', 'Tamil Nadu'], ['thamilnadu', 'Tamil Nadu'], ['karnatka', 'Karnataka'], ['karanataka', 'Karnataka'], ['kerela', 'Kerala'],
+  ['maharastra', 'Maharashtra'], ['maharashtara', 'Maharashtra'], ['rajastan', 'Rajasthan'], ['chattisgarh', 'Chhattisgarh'], ['chhatisgarh', 'Chhattisgarh'], ['utterpradesh', 'Uttar Pradesh'], ['uttarpradhesh', 'Uttar Pradesh'], ['madhyapradhesh', 'Madhya Pradesh'],
+  ['westbangal', 'West Bengal'], ['hariyana', 'Haryana'], ['panjab', 'Punjab'], ['uttrakhand', 'Uttarakhand'], ['rj', 'Rajasthan'], ['hr', 'Haryana'], ['hp', 'Himachal Pradesh'], ['cg', 'Chhattisgarh'], ['dl', 'Delhi'],
 ]);
 
 export function normalizeLeadState(value: string) {
@@ -21,10 +24,6 @@ export function normalizeLeadState(value: string) {
   return aliases.get(key) ?? leadStates.find(state => stateKey(state) === key) ?? '';
 }
 
-export function isLeadStateHeading(value: string) {
-  return ['state', 'statename', 'ut', 'stateut', 'stateunionterritory', 'leadstate', 'customerstate', 'clientstate', 'residentialstate', 'stateprovince']
-    .includes(stateKey(value));
-}
 
 const hindiRoutingStates = new Set([
   'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Haryana', 'Himachal Pradesh',
@@ -40,7 +39,7 @@ const stateLanguageDefaults = new Map([
   ['Odisha', 'Odia'], ['West Bengal', 'Bengali'], ['Assam', 'Assamese'],
 ]);
 
-export function leadRoutingLanguageForState(state: string) {
+function leadRoutingLanguageForState(state: string) {
   return hindiRoutingStates.has(state) ? 'Hindi' : stateRoutingLanguages.get(state) ?? '';
 }
 

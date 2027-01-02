@@ -1,20 +1,29 @@
-const priorityLanguages = ['Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Hindi'];
-const priorityByName = new Map(priorityLanguages.map((language, index) => [language.toLowerCase(), index]));
+/** The languages people can choose, in the order they are shown. */
+export const leadLanguages = ['Telugu', 'Tamil', 'Hindi', 'Kannada', 'Malayalam'];
+const priorityByName = new Map(leadLanguages.map((language, index) => [language.toLowerCase(), index]));
 
 export function compareLeadLanguages(first: string, second: string) {
-  return (priorityByName.get(first.trim().toLowerCase()) ?? priorityLanguages.length)
-    - (priorityByName.get(second.trim().toLowerCase()) ?? priorityLanguages.length)
+  return (priorityByName.get(first.trim().toLowerCase()) ?? leadLanguages.length)
+    - (priorityByName.get(second.trim().toLowerCase()) ?? leadLanguages.length)
     || first.localeCompare(second);
 }
 
-export const leadLanguages = [
+/** Every language an uploaded file may name, so a lead is never saved under the wrong one. */
+const knownLanguages = [
   'Assamese', 'Bengali', 'Bodo', 'Dogri', 'English', 'Gujarati', 'Hindi', 'Kannada',
   'Kashmiri', 'Konkani', 'Maithili', 'Malayalam', 'Manipuri', 'Marathi', 'Nepali',
   'Odia', 'Punjabi', 'Sanskrit', 'Santali', 'Sindhi', 'Tamil', 'Telugu', 'Urdu',
-].sort(compareLeadLanguages);
+];
+
+/** The five languages and the leads without one, with all others counted together so the total stays right. */
+export function groupLanguages<T extends { name: string; n: number }>(rows: T[], join: (a: T, b: T) => T): T[] {
+  const shown = rows.filter(r => r.name === 'Not set' || leadLanguages.includes(r.name)); const rest = rows.filter(r => !shown.includes(r));
+  return rest.length ? [...shown, { ...rest.reduce(join), name: 'Other languages' }] : shown;
+}
 
 const aliases: Record<string, string> = {
     as: 'Assamese', bn: 'Bengali', bangla: 'Bengali', en: 'English', eng: 'English',
+    telgu: 'Telugu', telegu: 'Telugu', thelugu: 'Telugu', tamizh: 'Tamil', thamil: 'Tamil', hindhi: 'Hindi', kanada: 'Kannada', kannad: 'Kannada', malyalam: 'Malayalam', malayalm: 'Malayalam', malayali: 'Malayalam',
     gu: 'Gujarati', hi: 'Hindi', hin: 'Hindi', kn: 'Kannada', kan: 'Kannada', 'ಕನ್ನಡ': 'Kannada',
     ml: 'Malayalam', mal: 'Malayalam', 'മലയാളം': 'Malayalam', mr: 'Marathi',
     or: 'Odia', oriya: 'Odia', pa: 'Punjabi', ta: 'Tamil', tam: 'Tamil', 'தமிழ்': 'Tamil',
@@ -24,14 +33,5 @@ const aliases: Record<string, string> = {
 export function normalizeLeadLanguage(value: string) {
   const name = value.trim().toLowerCase().replace(/\s+(?:only|speaking|language)$/, '');
   return Object.hasOwn(aliases, name) ? aliases[name]
-    : leadLanguages.find(language => language.toLowerCase() === name) ?? '';
-}
-
-export function isLeadLanguageHeading(value: string) {
-  const name = value.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return /language/.test(name) || ['lang', 'preferredlang', 'leadspeech', 'vernacular', 'dialect'].includes(name);
-}
-
-export function leadPhoneKey(value: string) {
-  return value.replace(/\D/g, '').replace(/^(?:91|0)([6-9]\d{9})$/, '$1');
+    : knownLanguages.find(language => language.toLowerCase() === name) ?? '';
 }

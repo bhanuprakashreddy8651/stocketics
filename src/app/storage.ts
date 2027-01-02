@@ -20,6 +20,10 @@ const wishKey = (user: string, day: string) => `crm:wished:${user}:${day}`;
 export const alreadyWished = (user: string, day: string) => quietly(() => sessionStorage.getItem(wishKey(user, day)) === '1', false);
 export const rememberWish = (user: string, day: string) => quietly(() => sessionStorage.setItem(wishKey(user, day), '1'), undefined);
 
+/** The numbers this person last saw behind the bell, so later arrivals can be marked as new. */
+export const seenWork = (user: string): Record<string, number> => quietly(() => JSON.parse(localStorage.getItem(`crm:bell:${user}`) ?? '{}') as Record<string, number>, {});
+export const keepSeen = (user: string, seen: Record<string, number>) => quietly(() => localStorage.setItem(`crm:bell:${user}`, JSON.stringify(seen)), undefined);
+
 /** The old CRM kept copies of leads, clients and payments in the browser. Nothing reads them now, so they are cleared. */
 export function clearOldCache() {
   quietly(() => { for (const store of [localStorage, sessionStorage]) for (const k of Object.keys(store)) if (/^(apex_crm_|apex_config_|stocketics_)/.test(k)) store.removeItem(k); }, undefined);

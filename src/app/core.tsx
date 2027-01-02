@@ -19,7 +19,7 @@ export function check(error: Failure) {
   if (!error) return;
   if (['PGRST202', 'PGRST205', '42P01', '42703'].includes(error.code ?? '')) throw new Error('This screen needs the latest database update. Ask your administrator to apply it.');
   if (/abort|timeout|fetch/i.test(error.message)) throw new Error('The connection was interrupted. Check your internet and try again.');
-  throw new Error(error.message);
+  throw new Error(error.message.replace(/^Error: /, ''));
 }
 export async function call<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> { const { data, error } = await db().rpc(name, args); check(error); return data as T; }
 /** Reads every row of a list function or table, 1,000 at a time. */
@@ -117,9 +117,11 @@ export function periodRange(p: Period): Range {
 }
 
 export interface DeskCounts {
-  orders: Record<'intake' | 'payment' | 'payment_review' | 'documents' | 'kyc' | 'consent' | 'activation' | 'returned' | 'sales_month', number>;
+  orders: Record<'intake' | 'payment' | 'payment_review' | 'documents' | 'kyc' | 'consent' | 'activation' | 'returned' | 'sales_month', number> & { /** Clients whose first payment is verified. */ won?: number; /** Clients the caller still has to get an answer to the terms from. */ consent_ask?: number; /** Invoices the caller still has to send. */ invoice_send?: number };
   leads: Record<'total' | 'pool' | 'uncalled' | 'overdue' | 'due_today', number>; subscribers: Record<'active' | 'expired' | 'expiring', number>;
   own_due?: number; calls_today: number; requests: number; leave: number; research: number; complaints: number; salaries: number; exits: number; employees: number; expenses?: number; chat?: number; rules?: number; passwords?: number; profiles?: number;
+  /** Figures only some roles work from. */
+  more?: Partial<Record<'unmarked' | 'uninvited' | 'undated' | 'ready' | 'live' | 'incentives', number>>;
 }
 export const CountsContext = createContext<DeskCounts | null>(null);
 export const useCounts = () => useContext(CountsContext);

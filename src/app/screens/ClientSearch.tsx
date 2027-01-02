@@ -2,27 +2,28 @@ import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { groupByPerson, type LookupResult } from '../../api/clientLookup';
 import { call, day, money, useData, when } from '../core';
-import { Dialog, Empty, Facts, Failed, Note, Skeleton, Status, Phoned } from '../ui';
+import { Dialog, Empty, Facts, Failed, Note, Skeleton, Status } from '../ui';
+import { numberOr } from '../nav';
 
 interface Hit { ref: string; name: string; phone: string; place: string; kind: string }
 interface Order { id: string; stage: string; plan: string | null; months: number | null; amount: number | null; paid: string | null; utr: string | null; verifiedBy: string | null; from: string | null; until: string | null; invoice: string | null; owner: string; email: string; city: string; state: string; kyc: string }
 type Opened = { name: string; phone: string } & ((LookupResult & { full: true; orders: Order[] }) | { full: false; handler: string | null; team: string | null; client: boolean });
-const STAGE: Record<string, string> = { INTAKE_REVIEW: 'New client', PAYMENT: 'Waiting for payment', PAYMENT_REVIEW: 'Checking payment', DOCUMENTS: 'Waiting for documents', MANAGER_REVIEW: 'KYC check', CONSENT: 'Waiting for consent', ACTIVATION: 'Ready to activate', ACTIVE: 'Active', REJECTED: 'Rejected' };
+const STAGE: Record<string, string> = { INTAKE_REVIEW: 'New client', PAYMENT: 'Waiting for payment', PAYMENT_REVIEW: 'Checking payment', DOCUMENTS: 'Waiting for documents', MANAGER_REVIEW: 'KYC check', CONSENT: 'Waiting for consent', ACTIVATION: 'Invoice and activation', ACTIVE: 'Active', REJECTED: 'Rejected' };
 
-/** Finds clients by name, number, email or invoice. Opening one tells whoever handles them. */
-export function ClientSearch({ query, start = '', onClose }: { query: string; start?: string; onClose: () => void }) {
-  const [open, setOpen] = useState(start); const hits = useData(async () => query ? call<Hit[]>('find_clients', { p_query: query }) : [], [query]); const only = hits.data?.length === 1 ? hits.data[0].ref : '';
+/** Finds clients by mobile number. */
+export function ClientSearch({ query, onClose }: { query: string; onClose: () => void }) {
+  const [open, setOpen] = useState(''); const hits = useData(async () => call<Hit[]>('find_clients', { p_query: query }), [query]); const only = hits.data?.length === 1 ? hits.data[0].ref : '';
   const ref = open || only; const [one, setOne] = useState<Opened>(); const [problem, setProblem] = useState(''); const [again, setAgain] = useState(0);
-  // Asked once for each client that is opened, so the person who handles them is told once.
+  // Asked once for each client that is opened, so each opening is recorded once.
   useEffect(() => { if (!ref) return; let live = true; call<Opened>('open_client', { p_ref: ref }).then(r => { if (live) { setOne(r); setProblem(''); } }, e => { if (live) setProblem(e.message); }); return () => { live = false; setOne(undefined); setProblem(''); }; }, [ref, again]);
-  const lead = one ? one.phone : query ? `Results for \u201C${query}\u201D` : undefined;
+  const lead = one ? numberOr(one.phone, 'Client record') : `Results for \u201C${query}\u201D`;
   return <Dialog kind="drawer" title={one?.name ?? 'Client search'} lead={lead} onClose={onClose}><div className="dlg-body">
-    {ref ? <>{!only && query && <div><button className="btn sm" onClick={() => setOpen('')}>Back to results</button></div>}{problem ? <Failed error={problem} retry={() => setAgain(again + 1)} /> : !one ? <Skeleton /> : one.full ? <Record one={one} /> : <Limited one={one} />}</>
-      : hits.error ? <Failed error={hits.error} retry={hits.reload} /> : hits.loading ? <Skeleton /> : !hits.data?.length ? <Empty title="No client or lead found">Check the spelling or the number and search again.</Empty>
-        : <><p className="muted">{hits.data.length === 25 ? 'The 25 closest matches. Type more to narrow it down.' : `${hits.data.length} matches`}</p><div className="docs">{hits.data.map(h => <button key={h.ref} className="doc" onClick={() => setOpen(h.ref)}><span className="grow" style={{ textAlign: 'left' }}><strong>{h.name}</strong><br /><span className="muted"><Phoned value={h.phone} /></span>{h.place && <span className="muted">, {h.place}</span>}</span><span className="muted">{h.kind}</span></button>)}</div></>}</div></Dialog>;
+    {ref ? <>{!only && <div><button className="btn sm" onClick={() => setOpen('')}>Back to results</button></div>}{problem ? <Failed error={problem} retry={() => setAgain(again + 1)} /> : !one ? <Skeleton /> : one.full ? <Record one={one} /> : <Limited one={one} />}</>
+      : hits.error ? <Failed error={hits.error} retry={hits.reload} /> : hits.loading ? <Skeleton /> : !hits.data?.length ? <Empty title="No client or lead found">Check the number and search again.</Empty>
+        : <><p className="muted">{hits.data.length === 25 ? 'The 25 closest matches. Type more to narrow it down.' : `${hits.data.length} matches`}</p><div className="docs">{hits.data.map(h => <button key={h.ref} className="doc" onClick={() => setOpen(h.ref)}><span className="grow" style={{ textAlign: 'left' }}><strong>{h.name}</strong><br /><span className="muted">{[numberOr(h.phone), h.place].filter(Boolean).join(', ')}</span></span><span className="muted">{h.kind}</span></button>)}</div></>}</div></Dialog>;
 }
 function Limited({ one }: { one: Extract<Opened, { full: false }> }) {
-  return <><Note><Lock size={15} aria-hidden="true" /> {one.handler ? `${one.handler} handles this client and has been told you opened it.` : 'Nobody handles this client yet.'}</Note>
+  return <><Note><Lock size={15} aria-hidden="true" /> {one.handler ? `${one.handler} handles this client.` : 'Nobody handles this client yet.'}</Note>
     <section><h3>Who handles this client</h3><Facts items={[['Name', one.handler ?? 'Waiting in the lead pool'], ['Team', one.team], ['Type', one.client ? 'Active client' : 'Lead']]} /></section></>;
 }
 function Record({ one: r }: { one: Extract<Opened, { full: true }> }) {

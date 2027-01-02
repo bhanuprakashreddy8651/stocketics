@@ -1,5 +1,5 @@
-import { useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, CircleCheck, Columns3, Loader2, RefreshCw, Search, TriangleAlert, X, Lock } from 'lucide-react';
+import { Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, CircleCheck, Columns3, Loader2, RefreshCw, Search, TriangleAlert, X, Lock } from 'lucide-react';
 import { onForm, plain, type FieldSpec, type FormSpec, type Values } from './forms';
 import { ScreenContext, SCREENS } from './nav';
 import { count, day, errorText, isoDay, onToast, periodRange, PERIODS, refresh, toast, useData, type Period, type Range, type Toast, initials } from './core';
@@ -8,7 +8,7 @@ export const Badge = ({ children, tone = '' }: { children: ReactNode; tone?: Ton
 export type Tone = '' | 'ok' | 'warn' | 'bad' | 'info';
 const TONES: Record<string, Tone> = {
   New: 'info', 'Not reachable': 'warn', 'Call back': 'warn', Interested: 'info', 'Follow-up': 'info', 'Payment pending': 'warn', Converted: 'ok', 'Not interested': '', Invalid: '', 'Do not call': 'bad',
-  Pending: 'warn', Verified: 'ok', Rejected: 'bad', Active: 'ok', Expired: 'bad', 'Not active': '', 'Not sent': '', Sent: 'info', Consented: 'ok', Approved: 'ok', Closed: '', Declined: 'bad',
+  Pending: 'warn', Verified: 'ok', Rejected: 'bad', Active: 'ok', Expired: 'bad', 'Not active': '', 'Not sent': '', Sent: 'info', 'To check': 'warn', Consented: 'ok', Approved: 'ok', Closed: '', Declined: 'bad',
   Open: 'bad', 'In progress': 'warn', Resolved: 'info', Draft: '', 'With Finance': 'warn', Paid: 'ok', Present: 'ok', Absent: 'bad', 'Half day': 'warn', 'On leave': 'info', Inactive: '', Probation: 'info', Remote: 'ok', Passed: 'ok', Failed: 'bad',
 };
 export const Status = ({ value }: { value?: string | null }) => value ? <Badge tone={TONES[value] ?? ''}>{value}</Badge> : <span className="muted">{'\u2014'}</span>;
@@ -22,6 +22,8 @@ export const Page = ({ title, lead, actions, head, children }: { title: string; 
 export const Card = ({ title, actions, children, flush }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; flush?: boolean }) =>
   <section className="card">{title && <header><h2>{title}</h2>{actions && <div className="row">{actions}</div>}</header>}{flush ? children : <div className="body">{children}</div>}</section>;
 export const Note = ({ tone = '', children }: { tone?: '' | 'ok' | 'warn' | 'bad'; children: ReactNode }) => <div className={`note ${tone}`} role={tone === 'bad' ? 'alert' : undefined}><div>{children}</div></div>;
+/** How something moves from one person to the next, numbered so it needs no explaining. */
+export const Flow = ({ steps }: { steps: { title: string; text: string }[] }) => <ol className="flow">{steps.map((s, i) => <li key={s.title}><b className="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</b><span><strong>{s.title}</strong><small>{s.text}</small></span></li>)}</ol>;
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><strong>{title}</strong>{children && <span>{children}</span>}</div>;
 export const Facts = ({ items }: { items: [string, ReactNode][] }) => <dl className="facts">{items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || v === 0 ? v : '\u2014'}</dd></div>)}</dl>;
 export const Skeleton = ({ lines = 4 }: { lines?: number }) => <div className="stack" aria-busy="true" aria-label="Loading">{Array.from({ length: lines }, (_, i) => <span key={i} className="sk" style={{ width: `${90 - i * 12}%` }} />)}</div>;
@@ -51,34 +53,36 @@ export function PeriodPicker({ value, onChange, initial = 'This month' }: { valu
     {period === 'Custom' && <><input className="input" aria-label="From" type="date" style={{ width: 'auto' }} value={value.from} max={value.to} onChange={e => e.target.value && onChange({ ...value, from: e.target.value })} /><input className="input" aria-label="To" type="date" style={{ width: 'auto' }} value={value.to} min={value.from} onChange={e => e.target.value && onChange({ ...value, to: e.target.value })} /></>}</div>;
 }
 
-/** Someone's initials on a colour of their own, the same one on every screen. */
+/** Someone's initials on the CRM's own blue. */
 export function Avatar({ name, size = 36, online }: { name: string; size?: number; online?: boolean }) {
-  const tone = [...name.toLowerCase()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 6;
-  return <span className={`avatar tone-${tone} ${online ? 'online' : ''}`} style={{ width: size, height: size, fontSize: Math.round(size * .36) }} aria-hidden="true">{initials(name)}</span>;
+  return <span className={`avatar ${online ? 'online' : ''}`} style={{ width: size, height: size, fontSize: Math.round(size * .36) }} aria-hidden="true">{initials(name)}</span>;
 }
 /* Dialogs ---------------------------------------------------------------------- */
-export function Dialog({ kind = 'modal', title, lead, onClose, children, wide, firm }: { kind?: 'modal' | 'drawer' | 'confirm' | 'wish' | 'notice'; title: ReactNode; lead?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; /** A click beside it does not close it. */ firm?: boolean }) {
+export function Dialog({ kind = 'modal', title, lead, onClose, children, wide, firm }: { kind?: 'modal' | 'drawer' | 'confirm' | 'wish'; title: ReactNode; lead?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; /** A click beside it does not close it. */ firm?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
-  return <dialog ref={ref} aria-label={typeof title === 'string' ? title : undefined} className={`${kind} ${wide ? 'wide' : ''}`} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onMouseDown={e => { if (!firm && kind !== 'modal' && kind !== 'notice' && e.target === e.currentTarget) onClose(); }}>
-    {['confirm', 'wish', 'notice'].includes(kind) ? children : <><div className="dlg-head"><div className="grow"><h2>{title}</h2>{lead && <p>{lead}</p>}</div><button className="btn ghost icon" aria-label="Close" onClick={onClose}><X size={18} /></button></div>{children}</>}</dialog>;
+  return <dialog ref={ref} aria-label={typeof title === 'string' ? title : undefined} className={`${kind} ${wide ? 'wide' : ''}`} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onMouseDown={e => { if (!firm && kind !== 'modal' && e.target === e.currentTarget) onClose(); }}>
+    {['confirm', 'wish'].includes(kind) ? children : <><div className="dlg-head"><div className="grow"><h2>{title}</h2>{lead && <p>{lead}</p>}</div><button className="btn ghost icon" aria-label="Close" onClick={onClose}><X size={18} /></button></div>{children}</>}</dialog>;
 }
 export function Fields({ specs, values, set }: { specs: FieldSpec[]; values: Values; set: (v: Values) => void }) {
   return <div className="fields">{specs.filter(f => !f.show || f.show(values)).map(f => {
-    const change = (value: any) => set({ ...values, [f.name]: value }); const wide = f.wide || ['textarea', 'languages', 'checkbox'].includes(f.type ?? '') || specs.length === 1;
+    const change = (value: any) => set({ ...values, [f.name]: value, ...(f.clears ? { [f.clears]: '' } : {}) }); const help = f.helpFor?.(values) ?? f.help; const wide = f.wide || ['textarea', 'languages', 'amounts', 'checkbox'].includes(f.type ?? '') || specs.length === 1;
     if (f.type === 'checkbox') return <label key={f.name} className="check wide"><input type="checkbox" checked={!!values[f.name]} required={f.required} onChange={e => change(e.target.checked)} /><span>{f.label}</span></label>;
-    if (f.type === 'languages') { const now: string[] = values[f.name] ?? []; return <fieldset key={f.name} className="field wide"><span>{f.label}{f.required && <em aria-hidden> *</em>}</span><div className="chips">{f.options!.map(o => { const v = o as string, on = now.includes(v); return <button type="button" key={v} className="chip" aria-pressed={on} onClick={() => change(on ? now.filter(x => x !== v) : [...now, v])}>{v}</button>; })}</div>{f.help && <small>{f.help}</small>}</fieldset>; }
+    if (f.type === 'languages') { const now: string[] = values[f.name] ?? []; return <fieldset key={f.name} className="field wide"><span>{f.label}{f.required && <em aria-hidden> *</em>}</span><div className="chips">{(f.optionsFor?.(values).map(o => o.value) ?? [...new Set([...f.options!, ...now])]).map(o => { const v = o as string, on = now.includes(v); return <button type="button" key={v} className="chip" aria-pressed={on} onClick={() => change(on ? now.filter(x => x !== v) : [...now, v])}>{v}</button>; })}</div>{help && <small>{help}</small>}</fieldset>; }
+    if (f.type === 'amounts') { const now: Record<string, string> = values[f.name] ?? {}; const chosen = (f.options as string[]).filter(o => o in now); const total = chosen.reduce((n, o) => n + (Number(now[o]) || 0), 0);
+      return <fieldset key={f.name} className="field wide"><span>{f.label}{f.required && <em aria-hidden> *</em>}</span><div className="chips">{(f.options as string[]).map(o => <button type="button" key={o} className="chip" aria-pressed={o in now} onClick={() => { const { [o]: had, ...rest } = now; change(had === undefined ? { ...now, [o]: '' } : rest); }}>{o}</button>)}</div>
+        {chosen.length > 0 ? <ul className="amounts">{chosen.map(o => <li key={o}><label><strong>{o}</strong><small>{f.hint?.(o)}</small><input className="input num" type="number" inputMode="numeric" required min={f.min} max={f.max} step="1" placeholder="0" aria-label={`How many ${o} leads`} value={now[o]} onChange={e => change({ ...now, [o]: e.target.value })} /></label></li>)}<li className="total"><strong>Total</strong><b className="num">{count(total)}</b></li></ul> : <small>{help}</small>}</fieldset>; }
     const common = { className: 'input', value: values[f.name] ?? '', required: f.required, onChange: (e: { target: { value: string } }) => change(e.target.value) };
     return <label key={f.name} className={`field ${wide ? 'wide' : ''}`}><span>{f.label}{f.required && <em aria-hidden> *</em>}</span>
-      {f.type === 'select' ? <select {...common}><option value="">Choose</option>{f.options!.map(o => typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+      {f.type === 'select' ? <select {...common}><option value="">Choose</option>{(f.optionsFor?.(values) ?? f.options!).map(o => typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select>
         : f.type === 'textarea' ? <textarea {...common} placeholder={f.placeholder} /> : <input {...common} type={f.type ?? 'text'} min={f.min} max={f.max} step={f.step ?? (f.type === 'number' ? 'any' : undefined)} placeholder={f.placeholder} />}
-      {f.help && <small>{f.help}</small>}</label>; })}</div>;
+      {help && <small>{help}</small>}</label>; })}</div>;
 }
 function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => void }) {
-  const [values, set] = useState<Values>(() => Object.fromEntries(spec.fields.map(f => [f.name, f.value ?? (f.type === 'languages' ? [] : f.type === 'checkbox' ? false : '')])));
+  const [values, set] = useState<Values>(() => Object.fromEntries(spec.fields.map(f => [f.name, f.value ?? (f.type === 'languages' ? [] : f.type === 'amounts' ? {} : f.type === 'checkbox' ? false : '')])));
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => { e.preventDefault(); if (busy) return;
-    const missing = spec.fields.find(f => f.type === 'languages' && f.required && (!f.show || f.show(values)) && !values[f.name]?.length); if (missing) { setError('Choose at least one language.'); return; }
+    const missing = spec.fields.find(f => ['languages', 'amounts'].includes(f.type ?? '') && f.required && (!f.show || f.show(values)) && !Object.keys(values[f.name] ?? {}).length); if (missing) { setError('Choose at least one language.'); return; }
     setBusy(true); setError('');
     try { const result = await spec.save(values); onClose(); if (spec.done) toast(typeof spec.done === 'string' ? spec.done : spec.done(result)); refresh(); spec.after?.(result); } catch (reason) { setError(errorText(reason)); setBusy(false); } };
   // With nothing to fill in, the question itself is the content.
@@ -97,8 +101,8 @@ export function Host() {
 }
 
 /* Table ------------------------------------------------------------------------ */
-export interface Column<T> { key: string; label: string; render?: (row: T) => ReactNode; value?: (row: T) => unknown; sort?: string | false; right?: boolean; hidden?: boolean }
-export interface Filter<T> { key: string; label: string; options: (string | { value: string; label: string })[]; match?: (row: T, value: string) => boolean }
+export interface Column<T> { key: string; label: string; render?: (row: T) => ReactNode; value?: (row: T) => unknown; sort?: string | false; right?: boolean; /** Shown under the row, or from the columns button. */ hidden?: boolean; /** The last to go when the screen is narrow. */ keep?: boolean }
+interface Filter<T> { key: string; label: string; options: (string | { value: string; label: string })[]; match?: (row: T, value: string) => boolean }
 export interface Query { search: string; filters: Record<string, string>; from: string; to: string; sort: string; desc: boolean; page: number; size: number }
 interface TableProps<T> {
   name: string; columns: Column<T>[]; id: (row: T) => string; rows?: T[]; loading?: boolean; error?: string; retry?: () => void; load?: (q: Query) => Promise<{ rows: T[]; total: number }>;
@@ -106,9 +110,24 @@ interface TableProps<T> {
   /** Figures above the table. A figure can call show() to filter the table to what it counts. */
   /** Filters already chosen when the table opens. */
   start?: Record<string, string>;
+  /** Rows only: no search, filters or pages. */
+  simple?: boolean;
   kpis?: (show: (filters: Record<string, string>) => void) => KpiItem[];
 }
 const valueOf = <T,>(c: Column<T>, row: T) => c.value ? c.value(row) : (row as Values)[c.key];
+const ALWAYS = ['status', 'crm_status', 'stage', 'state', 'result', 'problem', 'today', 'mark'];
+/** Folds the least important columns, one at a time, until the table fits its box. Nothing is cut off or needs scrolling sideways. */
+function useFit<T>(cols: Column<T>[], shape: string) {
+  const [wrap, setWrap] = useState<HTMLElement | null>(null); const [width, setWidth] = useState(0); const [fold, setFold] = useState(0); const [seen, setSeen] = useState('');
+  // A page scrollbar coming or going is not a new size, or the table would fold and unfold for ever.
+  useEffect(() => { if (!wrap) return; const o = new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); setWidth(old => w < old || w > old + 20 ? w : old); }); o.observe(wrap); return () => o.disconnect(); }, [wrap]);
+  const now = `${width}|${cols.map(c => c.key)}|${shape}`; if (now !== seen) { setSeen(now); setFold(0); }
+  const vital = (c: Column<T>) => c.keep || ALWAYS.includes(c.key); const rest = cols.slice(1); const order = [...rest.filter(vital), ...rest.filter(c => !vital(c))].reverse();
+  // Runs after every draw on purpose: each pass folds one column more, and it stops as soon as the table fits.
+  // oxlint-disable-next-line react/set-state-in-effect, react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const table = wrap?.firstElementChild as HTMLElement | null; if (wrap && table && table.offsetWidth > wrap.clientWidth + 1 && fold < order.length) setFold(fold + 1); });
+  const gone = new Set(order.slice(0, fold)); return { setWrap, shown: cols.filter(c => !gone.has(c)), tight: fold > 0 && fold >= rest.filter(c => !vital(c)).length };
+}
 export function DataTable<T>(p: TableProps<T>) {
   const remote = !!p.load;
   const [q, setQ] = useState<Query>({ search: '', filters: p.start ?? {}, from: '', to: '', sort: p.sort ?? '', desc: p.desc ?? true, page: 0, size: 25 });
@@ -126,25 +145,27 @@ export function DataTable<T>(p: TableProps<T>) {
     return rows; })();
   const total = remote ? (fetched.data ?? fetched.previous)?.total ?? 0 : matched.length; const pages = Math.max(1, Math.ceil(total / q.size)); const page = Math.min(q.page, pages - 1);
   const rows = remote ? (fetched.data ?? fetched.previous)?.rows ?? [] : matched.slice(page * q.size, (page + 1) * q.size);
-  const loading = remote ? fetched.loading : p.loading; const error = remote ? fetched.error : p.error; const cols = p.columns.filter(c => !hidden.has(c.key)); const filtered = !!(q.search || q.from || q.to || Object.values(q.filters).some(Boolean));
-  const span = cols.length + (p.bulk ? 1 : 0) + (p.actions ? 1 : 0);
-  return <>{p.kpis && <Kpis items={p.kpis(show)} />}<section ref={setBox} className="card data" aria-label={p.name}>
-    <div className="tools"><label className="find"><Search size={16} /><span className="sr">Search</span><input className="input" type="search" placeholder={p.search ?? 'Search'} value={typed} onChange={e => setTyped(e.target.value)} /></label>
+  const loading = remote ? fetched.loading : p.loading; const error = remote ? fetched.error : p.error; const { setWrap, shown: cols, tight } = useFit(p.columns.filter(c => !hidden.has(c.key)), `${loading}|${rows.map(p.id)}`); const rest = p.columns.filter(c => !cols.includes(c)); const [opened, setOpened] = useState<Set<string>>(new Set());
+  const show1 = (c: Column<T>, row: T) => { const v = c.render ? c.render(row) : plain(valueOf(c, row)) as ReactNode; return v === '' || v == null ? '\u2014' : v; }; const tail = !!p.actions || rest.length > 0; const filtered = !!(q.search || q.from || q.to || Object.values(q.filters).some(Boolean));
+  const span = cols.length + (p.bulk ? 1 : 0) + (tail ? 1 : 0);
+  return <>{p.kpis && <Kpis items={p.kpis(show)} />}<section ref={setBox} className={p.simple ? 'data' : 'card data'} aria-label={p.name}>
+    {!p.simple && <div className="tools"><label className="find"><Search size={16} /><span className="sr">Search</span><input className="input" type="search" placeholder={p.search ?? 'Search'} value={typed} onChange={e => setTyped(e.target.value)} /></label>
       {p.filters?.map(f => <label key={f.key}><span className="sr">{f.label}</span><select className="input" value={q.filters[f.key] ?? ''} onChange={e => patch({ filters: { ...q.filters, [f.key]: e.target.value } })}><option value="">{f.label}: all</option>{f.options.map(o => typeof o === 'string' ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>)}
       {(p.date || p.dates) && <><input className="input" type="date" aria-label="From date" value={q.from} max={q.to || undefined} onChange={e => patch({ from: e.target.value })} /><input className="input" type="date" aria-label="To date" value={q.to} min={q.from || undefined} onChange={e => patch({ to: e.target.value })} /></>}
       {filtered && <button className="btn ghost" onClick={() => { setTyped(''); patch({ search: '', filters: {}, from: '', to: '' }); }}>Clear</button>}
-      <div className="end"><div className="pop"><button className="btn icon" aria-label="Choose columns" title="Choose columns" aria-expanded={pick} onClick={() => setPick(!pick)}><Columns3 size={16} /></button>{pick && <div className="pop-panel" style={{ width: 220 }} onKeyDown={e => e.key === 'Escape' && setPick(false)}><h3>Columns</h3>{p.columns.map((c, i) => <label key={c.key} className="check" style={{ padding: '6px 10px' }}><input type="checkbox" checked={!hidden.has(c.key)} disabled={i === 0} onChange={() => setHidden(old => { const n = new Set(old); if (!n.delete(c.key)) n.add(c.key); return n; })} />{c.label}</label>)}<button className="btn sm" style={{ margin: '6px 10px' }} onClick={() => setPick(false)}>Done</button></div>}</div></div></div>
+      <div className="end"><div className="pop"><button className="btn icon" aria-label="Choose columns" title="Choose columns" aria-expanded={pick} onClick={() => setPick(!pick)}><Columns3 size={16} /></button>{pick && <div className="pop-panel" style={{ width: 220 }} onKeyDown={e => e.key === 'Escape' && setPick(false)}><h3>Columns</h3>{p.columns.map((c, i) => <label key={c.key} className="check" style={{ padding: '6px 10px' }}><input type="checkbox" checked={!hidden.has(c.key)} disabled={i === 0} onChange={() => setHidden(old => { const n = new Set(old); if (!n.delete(c.key)) n.add(c.key); return n; })} />{c.label}</label>)}<button className="btn sm" style={{ margin: '6px 10px' }} onClick={() => setPick(false)}>Done</button></div>}</div></div></div>}
     {p.bulk && chosen.size > 0 && <div className="tools bulk"><strong>{chosen.size} selected</strong>{p.bulk([...chosen.values()], () => setChosen(new Map()))}<button className="btn ghost" onClick={() => setChosen(new Map())}>Clear selection</button></div>}
-    {error ? <Failed error={error} retry={remote ? fetched.reload : p.retry ?? refresh} /> : !loading && !rows.length ? <Empty title={filtered ? 'Nothing matches these filters' : p.empty}>{filtered ? 'Change or clear the filters to see more.' : p.hint}</Empty> : <div className="table-wrap"><table aria-busy={!!loading}>
+    {error ? <Failed error={error} retry={remote ? fetched.reload : p.retry ?? refresh} /> : !loading && !rows.length ? <Empty title={filtered ? 'Nothing matches these filters' : p.empty}>{filtered ? 'Change or clear the filters to see more.' : p.hint}</Empty> : <div className="table-wrap" ref={setWrap}><table aria-busy={!!loading} className={tight ? 'is-tight' : undefined}>
       <thead><tr>{p.bulk && <th style={{ width: 40 }}><input type="checkbox" aria-label="Select this page" checked={rows.length > 0 && rows.every(r => chosen.has(p.id(r)))} onChange={e => setChosen(old => { const n = new Map(old); rows.forEach(r => e.target.checked ? n.set(p.id(r), r) : n.delete(p.id(r))); return n; })} /></th>}
-        {cols.map(c => { const key = remote ? c.sort : c.key; const on = !!key && q.sort === key; return <th key={c.key} className={c.right ? 'right' : ''} aria-sort={on ? (q.desc ? 'descending' : 'ascending') : undefined}>{c.sort === false || (remote && !c.sort) ? c.label : <button onClick={() => patch({ sort: key as string, desc: on ? !q.desc : false })}>{c.label}{on && (q.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}</button>}</th>; })}{p.actions && <th><span className="sr">Actions</span></th>}</tr></thead>
-      <tbody>{loading && !rows.length ? Array.from({ length: 6 }, (_, i) => <tr key={i}>{Array.from({ length: span }, (_, j) => <td key={j}><span className="sk" style={{ width: j ? 70 : 130 }} /></td>)}</tr>) : rows.map(row => { const key = p.id(row); return <tr key={key} className={p.onRow ? 'click' : ''} onClick={e => { if (p.onRow && !(e.target as HTMLElement).closest('button,a,input,select')) p.onRow(row); }}>
+        {cols.map(c => { const key = remote ? c.sort : c.key; const on = !!key && q.sort === key; return <th key={c.key} className={c.right ? 'right' : ''} aria-sort={on ? (q.desc ? 'descending' : 'ascending') : undefined}>{c.sort === false || (remote && !c.sort) ? c.label : <button onClick={() => patch({ sort: key as string, desc: on ? !q.desc : false })}>{c.label}{on && (q.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}</button>}</th>; })}{tail && <th><span className="sr">Actions</span></th>}</tr></thead>
+      <tbody>{loading && !rows.length ? Array.from({ length: 6 }, (_, i) => <tr key={i}>{Array.from({ length: span }, (_, j) => <td key={j}><span className="sk" style={{ width: j ? 70 : 130 }} /></td>)}</tr>) : rows.map(row => { const key = p.id(row); const more = rest.length > 0 && opened.has(key); return <Fragment key={key}><tr className={`${more ? 'is-open' : ''} ${p.onRow ? 'click' : ''}`} onClick={e => { if (p.onRow && !(e.target as HTMLElement).closest('button,a,input,select')) p.onRow(row); }}>
         {p.bulk && <td className="act"><input type="checkbox" aria-label="Select row" checked={chosen.has(key)} onChange={() => setChosen(old => { const n = new Map(old); if (!n.delete(key)) n.set(key, row); return n; })} /></td>}
-        {cols.map((c, i) => { const body = c.render ? c.render(row) : (v => v === '' ? '\u2014' : v as ReactNode)(plain(valueOf(c, row))); return <td key={c.key} data-label={c.label} className={`${i ? '' : 'first'} ${c.right ? 'right num' : ''}`}>{i === 0 && p.onRow ? <button style={{ textAlign: 'left' }} onClick={() => p.onRow!(row)}>{body}</button> : body}</td>; })}{p.actions && <td className="act"><div className="row">{p.actions(row)}</div></td>}</tr>; })}</tbody></table></div>}
-    {!error && total > 0 && <div className="pager"><span className="num">{count(page * q.size + 1)}{'\u2013'}{count(Math.min(total, (page + 1) * q.size))} of {count(total)}</span><label className="row" style={{ margin: 0 }}>Rows<select className="input" value={q.size} onChange={e => patch({ size: Number(e.target.value) })}>{[25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></label>
+        {cols.map((c, i) => { const raw = show1(c, row); const text = typeof raw === 'string' || typeof raw === 'number' ? String(raw) : ''; const body = text.length > 22 ? <span className="txt">{text}</span> : raw; return <td key={c.key} data-label={c.label} className={`${i ? '' : 'first'} ${c.right ? 'right num' : ''} ${text && text.length <= 22 ? 'short' : ''}`}>{i === 0 && p.onRow ? <button style={{ textAlign: 'left' }} onClick={() => p.onRow!(row)}>{body}</button> : body}</td>; })}{tail && <td className="act"><div className="row">{p.actions?.(row)}{rest.length > 0 && <button className="btn icon sm more" aria-expanded={more} aria-label={more ? 'Hide details' : 'Show all details'} title={more ? 'Hide details' : 'Show all details'} onClick={() => setOpened(old => { const n = new Set(old); if (!n.delete(key)) n.add(key); return n; })}><ChevronDown size={15} /></button>}</div></td>}</tr>
+        {more && <tr className="extra"><td colSpan={span}><dl>{rest.map(c => <div key={c.key}><dt>{c.label}</dt><dd>{show1(c, row)}</dd></div>)}</dl></td></tr>}</Fragment>; })}</tbody></table></div>}
+    {!p.simple && !error && total > 0 && <div className="pager"><span className="num">{count(page * q.size + 1)}{'\u2013'}{count(Math.min(total, (page + 1) * q.size))} of {count(total)}</span><label className="row" style={{ margin: 0 }}>Rows<select className="input" value={q.size} onChange={e => patch({ size: Number(e.target.value) })}>{[25, 50, 100].map(n => <option key={n}>{n}</option>)}</select></label>
       <div className="row"><button className="btn sm" disabled={!page} onClick={() => setQ({ ...q, page: page - 1 })}>Previous</button><button className="btn sm" disabled={page + 1 >= pages} onClick={() => setQ({ ...q, page: page + 1 })}>Next</button></div></div>}
   </section></>;
 }
 
 /** A client's mobile number, or a lock where the database keeps it back. */
-export const Phoned = ({ value }: { value: string | null }) => value === 'Number hidden' ? <span className="kept" title="Client numbers are not shown to Managers and HR"><Lock size={11} aria-hidden="true" />Number hidden</span> : <span className="num">{value}</span>;
+export const Phoned = ({ value }: { value: string | null }) => value === 'Number hidden' ? <span className="kept" title="Only Super admin sees client numbers. The caller opens them on the calling desk."><Lock size={11} aria-hidden="true" />Number hidden</span> : <span className="num">{value}</span>;

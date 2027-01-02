@@ -12,7 +12,8 @@ export default defineConfig({
   plugins: [react()],
   // This project lives on Google Drive, which is slow for thousands of small cache files. Keeping them on the computer opens screens faster while developing.
   cacheDir: join(tmpdir(), cache),
-  server: { warmup: { clientFiles: ['./src/main.tsx', './src/app/screens/*.tsx'] } },
+  // Google Drive does not report every saved file, so the server looks for changes itself. Without this an open page can mix old styles with new screens.
+  server: { watch: { usePolling: true, interval: 1000, ignored: ['**/dist/**', '**/supabase/**', '**/docs/**', '**/public/**'] }, warmup: { clientFiles: ['./src/main.tsx', './src/app/screens/*.tsx'] } },
   // Every package is prepared at the start. One found later would make open pages ask for files that are gone.
   optimizeDeps: { include: ['@supabase/supabase-js', 'canvas-confetti', 'lightweight-charts', 'lucide-react', 'tesseract.js', 'xlsx'] },
 })

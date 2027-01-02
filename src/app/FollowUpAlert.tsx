@@ -21,7 +21,7 @@ export function FollowUpAlert({ hold }: { hold: boolean }) {
   const move = (to: string, text: string) => void act(() => call('move_follow_up', { p_lead: f.id, p_at: to }), text).then(ok => { if (ok) { setAt(0); reload(); } });
   return <Popup icon={<AlarmClock size={18} />} title="Time to call back" text={due.length > 1 ? `${due.length} clients are waiting for your call` : 'Your client asked for a call now'} onClose={() => hush(due, 5)}>
     {due.length > 1 && <div className="spotted-pager"><span className="grow">{Math.min(at, due.length - 1) + 1} of {due.length}</span><button aria-label="Previous" disabled={at === 0} onClick={() => setAt(at - 1)}><ChevronLeft size={16} /></button><button aria-label="Next" disabled={at >= due.length - 1} onClick={() => setAt(at + 1)}><ChevronRight size={16} /></button></div>}
-    <div className="call-back"><Avatar name={f.name} size={46} /><div><strong>{f.name}</strong><span className="num">{f.phone}</span><small>Promised for {when(f.due_at)}{now - Date.parse(f.due_at) >= 60000 && `, ${untilText(f.due_at, now)}`}</small></div></div>{f.note && <p className="muted">{f.note.slice(0, 200)}</p>}
+    <div className="call-back"><Avatar name={f.name} size={46} /><div><strong>{f.name}</strong><small>Promised for {when(f.due_at)}{now - Date.parse(f.due_at) >= 60000 && `, ${untilText(f.due_at, now)}`}</small></div></div>{f.note && <p className="muted">{f.note.slice(0, 200)}</p>}
     <div className="confirm-foot is-call"><button className="btn sm" disabled={busy} onClick={() => move(later(10), 'You will be reminded in 10 minutes.')}><Clock size={14} />In 10 minutes</button><button className="btn sm primary" autoFocus onClick={() => { hush([f], 15); openLead(f.id); }}><Phone size={14} />Call now</button></div></Popup>;
 }
 

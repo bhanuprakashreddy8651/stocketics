@@ -13,8 +13,10 @@ const { encodeRecord, decodeRecord, databaseError } = await load('./databaseReco
 const { readPasswordSetupLink } = await load('../src/api/passwordSetup.ts');
 
 test('lead languages put the preferred choices first and sort the rest alphabetically', async () => {
-  const { compareLeadLanguages, leadLanguages } = await load('../src/utils/leadLanguages.ts');
-  assert.deepEqual(leadLanguages.slice(0, 5), ['Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Hindi']);
+  const { compareLeadLanguages, groupLanguages, leadLanguages, normalizeLeadLanguage } = await load('../src/utils/leadLanguages.ts');
+  assert.deepEqual(leadLanguages, ['Telugu', 'Tamil', 'Hindi', 'Kannada', 'Malayalam']);
+  assert.equal(normalizeLeadLanguage('marathi'), 'Marathi');
+  assert.deepEqual(groupLanguages([{ name: 'Marathi', n: 3 }, { name: 'Hindi', n: 2 }, { name: 'Odia', n: 1 }], (x, y) => ({ ...x, n: x.n + y.n })), [{ name: 'Hindi', n: 2 }, { name: 'Other languages', n: 4 }]);
   assert.deepEqual(['Marathi', 'hindi', 'Bengali', 'Telugu', 'Urdu'].sort(compareLeadLanguages),
     ['Telugu', 'hindi', 'Bengali', 'Marathi', 'Urdu']);
 });

@@ -3,7 +3,7 @@ import { openForm } from './forms';
 
 export interface Terms { id: string; version: string; body: string; created_by: string; created_at: string }
 /** A plain starting text. The company checks it and changes it on the Terms tab. */
-export const BASIC_TERMS = `STOCKETICS: CLIENT TERMS
+const BASIC_TERMS = `STOCKETICS: CLIENT TERMS
 
 1. Our service
 You will receive market research and trading ideas for the plan you paid for, from the start date to the end date on your invoice.

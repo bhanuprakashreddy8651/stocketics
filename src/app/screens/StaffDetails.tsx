@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { FileCheck2, FileUp, Loader2, Lock } from 'lucide-react';
 import { call, check, db, personName, toast, errorText, useAction, useData, useMe, when } from '../core';
+import { prepareFile, SCANS, SCANS_HELP } from '../prepareFile';
 import { openForm, type FieldSpec, type Values } from '../forms';
 import { Badge, Card, Facts, Failed, Fields, Note, Skeleton } from '../ui';
 
@@ -11,10 +12,9 @@ const PARTS: { title: string; fields: FieldSpec[] }[] = [
   { title: 'Emergency contact', fields: [{ name: 'emergency_name', label: 'Name', required: true }, { name: 'emergency_relation', label: 'Relation', required: true }, { name: 'emergency_phone', label: 'Mobile number', type: 'tel', required: true }] },
   { title: 'Education', fields: [{ name: 'qualification', label: 'Highest qualification', required: true }, { name: 'institute', label: 'College or university', required: true }, { name: 'passed_year', label: 'Year of passing', required: true }] },
 ];
-const TYPES: Record<string, string> = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png' };
-async function upload(employee: string, kind: Kind, file: File) {
-  const end = TYPES[file.type]; if (!end) throw new Error('Choose a PDF, JPG or PNG file.'); if (file.size > 5 * 1024 * 1024) throw new Error('The file is larger than 5 MB. Choose a smaller one.');
-  const path = `${employee}/${kind}/${crypto.randomUUID()}.${end}`; const { error } = await db().storage.from('staff-documents').upload(path, file, { contentType: file.type }); if (error) throw new Error(`Upload failed: ${error.message}`); return path;
+async function upload(employee: string, kind: Kind, chosen: File) {
+  const file = await prepareFile(chosen);
+  const path = `${employee}/${kind}/${crypto.randomUUID()}.${file.name.split('.').pop()}`; const { error } = await db().storage.from('staff-documents').upload(path, file, { contentType: file.type }); if (error) throw new Error(`Upload failed: ${error.message}`); return path;
 }
 /** The tab opens during the click, so the browser does not block it, and the link stops working after two minutes. */
 async function show(employee: string, kind: Kind) {
@@ -25,7 +25,7 @@ async function show(employee: string, kind: Kind) {
 function Card4({ kind, value, path, set }: { kind: Kind; value: string; path: string; set: (v: Values) => void; }) {
   const name = kind === 'pan' ? 'PAN' : 'Aadhaar'; const [file, setFile] = useState('');
   return <div className="fields"><label className="field"><span>{name}, last 4 only<em aria-hidden> *</em></span><input className="input" required maxLength={4} autoComplete="off" inputMode={kind === 'pan' ? 'text' : 'numeric'} placeholder={kind === 'pan' ? '234F' : '1234'} value={value} onChange={e => set({ [`${kind}_last4`]: e.target.value })} /></label>
-    <label className="field"><span>{name} card<em aria-hidden> *</em></span><input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png" required={!path} onChange={e => { const f = e.target.files?.[0]; setFile(f?.name ?? ''); set({ [`${kind}_file`]: f }); }} /><small>{path && !file ? 'Already added. Choose a file only to replace it.' : 'PDF, JPG or PNG, up to 5 MB'}</small></label></div>;
+    <label className="field"><span>{name} card<em aria-hidden> *</em></span><input className="input" type="file" accept={SCANS} required={!path} onChange={e => { const f = e.target.files?.[0]; setFile(f?.name ?? ''); set({ [`${kind}_file`]: f }); }} /><small>{path && !file ? 'Already added. Choose a file only to replace it.' : SCANS_HELP}</small></label></div>;
 }
 function DetailsForm({ employee, saved, own, done }: { employee: string; saved: Saved | null; own: boolean; done?: () => void }) {
   const [v, set] = useState<Values>(() => ({ ...(saved ?? {}) })); const { act, busy } = useAction(); const merge = (x: Values) => set(old => ({ ...old, ...x }));

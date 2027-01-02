@@ -19,19 +19,26 @@ export const isSupabaseConfigured = validConfiguration();
 
 const setupLink = typeof window !== 'undefined' ? readPasswordSetupLink(new URL(window.location.href)) : null;
 
+export const SERVER_SLOW = 'The CRM server is not answering. Wait a minute, then try again.';
+
 // Bound requests so an interrupted connection cannot leave a save hanging forever.
 export async function databaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const method = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  // A scan on a slow connection needs longer than a normal request.
+  const sendsFile = method === 'POST' && String(input instanceof Request ? input.url : input).includes('/storage/v1/object/') && init?.body instanceof FormData;
   const retryable = method === 'GET' || method === 'HEAD';
   for (let attempt = 0; ; attempt++) {
-    const timeout = AbortSignal.timeout(15000);
+    const timeout = AbortSignal.timeout(sendsFile ? 120000 : 15000);
     const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     try {
       const response = await fetch(input, { ...init, signal });
-      if (!retryable || attempt >= 1 || ![502, 503, 504].includes(response.status)) return response;
+      const down = [502, 503, 504, 522, 524, 544].includes(response.status);
+      if (down && (!retryable || attempt >= 1)) { await response.body?.cancel(); throw new Error(SERVER_SLOW); }
+      if (!down) return response;
       await response.body?.cancel();
     } catch (error) {
-      if (!retryable || attempt >= 1 || init?.signal?.aborted) throw error;
+      if (init?.signal?.aborted) throw error;
+      if (!retryable || attempt >= 1) throw timeout.aborted ? new Error(sendsFile ? 'The upload took too long. Check your internet and try again.' : SERVER_SLOW) : error;
     }
     await new Promise(resolve => setTimeout(resolve, 400));
   }

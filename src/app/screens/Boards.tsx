@@ -6,9 +6,11 @@ import { useNow } from '../followUps';
 import { tradingHours } from '../marketHours';
 import { newest } from '../newest';
 import { Optional } from '../Optional';
-import { ClientSteps, WorkCard, type Work } from '../WorkCard';
+import { ClientSteps, WorkCard } from '../WorkCard';
 import { Welcome } from '../Welcome';
+import { ExpenseCard } from './Expenses';
 import { PoolCard } from './LeadPool';
+import { MyTeams } from './MyTeams';
 import { MyNotes } from './MyNotes';
 import { byTeam, sum, useReport, type Person } from './report';
 
@@ -27,10 +29,10 @@ export function Performance() {
     {byTeam(p).length > 1 && <Table name="Teams" rows={byTeam(p)} />}<Table name="People" rows={p} people /></>}</Page>;
 }
 
-/** The frame of every dashboard: five figures, then the person's own work, the role's other sections in order of importance, and their notes. */
-export function Board({ lead, kpis, first, work, title = 'Your work now', add, children }: { lead: string; kpis: KpiItem[]; first?: ReactNode; work?: Work[]; title?: string; add?: { label: string; to: string }; children?: ReactNode }) {
+/** The frame of every dashboard: five figures, then (except for Super admin, who only follows how people perform) the person's own work, the role's other sections in order of importance, and their notes. */
+export function Board({ kpis, first, title = 'Your work now', add, children }: { kpis: KpiItem[]; first?: ReactNode; title?: string; add?: { label: string; to: string }; children?: ReactNode }) {
   const { role } = useMe(); const trading = tradingHours(useNow(30000));
-  return <Page title="Dashboard" head={<Welcome lead={lead} />}>{trading && SEES_MARKET.includes(role) && <Optional><Suspense fallback={null}><MarketStrip /></Suspense></Optional>}<div className="board-kpis"><Kpis cards items={kpis} /></div>{first}{work && <WorkCard title={title} work={work} add={add} />}{children}<MyNotes /></Page>;
+  return <Page title="Dashboard" head={<Welcome />}>{trading && SEES_MARKET.includes(role) && <Optional><Suspense fallback={null}><MarketStrip /></Suspense></Optional>}<div className="board-kpis"><Kpis cards items={kpis} /></div>{first}{role !== 'super_admin' && <WorkCard title={title} add={add} />}{children}<MyNotes /></Page>;
 }
 /** Bar charts of managers, teams and people, for the roles that follow a sales floor. */
 export const Performers = () => <Suspense fallback={<Card><Skeleton lines={6} /></Card>}><TeamCharts /></Suspense>;
@@ -44,18 +46,21 @@ const useMonth = () => { const p = useReport(periodRange('This month')).data?.pe
 const toCalls = () => go('daily');
 export function Overview() {
   const c = useCounts(); const { role } = useMe(); const open = (id: ScreenId) => allowed(role).includes(id) ? () => go(id) : undefined; const o = c?.orders;
-  // Super admin checks how people perform. Admin has work of their own to clear first.
-  const work: Work[] | undefined = role === 'super_admin' ? undefined : [{ label: 'New clients to check', hint: 'Accept them or send them back', value: c && (o?.intake ?? 0), to: 'onboarding' }, { label: 'Clients to activate', hint: 'Start their subscription', value: o?.activation, to: 'onboarding' }, { label: 'Expenses to approve', hint: 'Check what Finance recorded', value: c && (c.expenses ?? 0), to: 'expenses' }, { label: 'Password requests', hint: 'Allow or refuse them', value: c && (c.passwords ?? 0), to: 'passwords' }, { label: 'Lead requests', hint: 'Give more leads to those who asked', value: c?.requests, to: 'allocate' }, { label: 'Leave requests', hint: 'Approve or decline them', value: c?.leave, to: 'leave' }].map(w => ({ ...w, value: w.value ?? undefined }));
-  return <Board lead="Sales, clients and work, company-wide." work={work} kpis={[{ label: 'Verified sales this month', value: money(o?.sales_month), onClick: open('performance') }, { label: 'Active subscribers', value: count(c?.subscribers.active), onClick: open('subscribers') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Unassigned leads', value: count(c?.leads.pool), onClick: open('allocate') }, { label: 'Employees', value: count(c?.employees), onClick: open('employees') }]}
-    ><Performers /><div className="grid2"><MonthCalls title="Calls each day this month" /><ClientSteps /></div></Board>;
+  return <Board kpis={[{ label: 'Verified sales this month', value: money(o?.sales_month), onClick: open('sales') }, { label: 'Active subscribers', value: count(c?.subscribers.active), onClick: open('subscribers') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Unassigned leads', value: count(c?.leads.pool), onClick: open('allocate') }, { label: 'Employees', value: count(c?.employees), onClick: open('employees') }]}
+    ><Performers /><div className="grid2"><MonthCalls title="Calls each day this month" /><ClientSteps /></div><ExpenseCard /></Board>;
 }
 export function FloorBoard() {
   const c = useCounts(); const month = useMonth();
-  return <Board lead="Calls and conversions today, team by team." kpis={[{ label: 'Verified sales this month', value: money(c?.orders.sales_month), onClick: () => go('performance') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Interested this month', value: month.interested ?? '\u2014', onClick: () => go('performance') }, { label: 'Paid orders this month', value: month.paid ?? '\u2014', onClick: () => go('clients') }, { label: 'Leads in the pool', value: count(c?.leads.pool), onClick: () => go('pool') }]}
-    work={[{ label: 'Lead requests', hint: 'Give more leads to those who asked', value: c?.requests, to: 'allocate' }, { label: 'Leave requests', hint: 'Approve or decline them', value: c?.leave, to: 'leave' }, { label: 'Missed follow-ups', hint: 'Ask your callers to ring these clients', value: c?.leads.overdue, to: 'leads/overdue' }]}><div className="grid2"><PoolCard /><ClientSteps /></div><Performers /><MonthCalls title="Calls each day this month" /><Panel /></Board>;
+  return <Board kpis={[{ label: 'Verified sales this month', value: money(c?.orders.sales_month), onClick: () => go('performance') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Interested this month', value: month.interested ?? '\u2014', onClick: () => go('performance') }, { label: 'Paid orders this month', value: month.paid ?? '\u2014', onClick: () => go('clients') }, { label: 'Leads in the pool', value: count(c?.leads.pool), onClick: () => go('pool') }]}><div className="grid2"><PoolCard /><ClientSteps /></div><Performers /><MonthCalls title="Calls each day this month" /><Panel /></Board>;
 }
-export function TeamBoard() {
+/** A senior team leader follows several teams, so their teams come straight after their own work. */
+function SeniorBoard() {
   const c = useCounts(); const month = useMonth();
-  return <Board lead="How your callers are doing today." kpis={[{ label: 'Verified sales this month', value: money(c?.orders.sales_month), onClick: () => go('clients') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Interested this month', value: month.interested ?? '\u2014', onClick: toCalls }, { label: 'Leads in the team', value: count(c?.leads.total), onClick: () => go('leads') }, { label: 'Overdue follow-ups', value: count(c?.leads.overdue), tone: c?.leads.overdue ? 'bad' : undefined, onClick: () => go('leads/overdue') }]}
-    title="Your team’s work now" work={[{ label: 'Missed follow-ups', hint: 'Ask your callers to ring these clients', value: c?.leads.overdue, to: 'leads/overdue' }, { label: 'Follow-ups due today', hint: 'Clients expecting a call today', value: c?.leads.due_today, to: 'leads/today' }, { label: 'Lead requests', hint: 'Share leads from your team pool', value: c?.requests, to: 'allocate' }, { label: 'Leads not called yet', hint: 'See who is holding them', value: c?.leads.uncalled, to: 'leads/uncalled' }, { label: 'Orders sent back', hint: 'Help your caller correct them', value: c?.orders.returned, to: 'clients' }]}><Performers /><div className="grid2"><MonthCalls title="Calls each day this month" /><ClientSteps /></div><Panel /></Board>;
+  return <Board kpis={[{ label: 'Verified sales this month', value: money(c?.orders.sales_month), onClick: () => go('clients') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Interested this month', value: month.interested ?? '\u2014', onClick: toCalls }, { label: 'New clients to check', value: count(c?.orders.intake), onClick: () => go('clients/check') }, { label: 'Overdue follow-ups', value: count(c?.leads.overdue), tone: c?.leads.overdue ? 'bad' : undefined, onClick: () => go('leads/overdue') }]}><MyTeams /><Performers /><div className="grid2"><MonthCalls title="Calls each day this month" /><ClientSteps /></div></Board>;
+}
+export const TeamBoard = () => useMe().role === 'senior_team_lead' ? <SeniorBoard /> : <LeaderBoard />;
+function LeaderBoard() {
+  const c = useCounts(); const month = useMonth();
+  return <Board kpis={[{ label: 'Verified sales this month', value: money(c?.orders.sales_month), onClick: () => go('clients') }, { label: 'Calls today', value: count(c?.calls_today), onClick: toCalls }, { label: 'Interested this month', value: month.interested ?? '\u2014', onClick: toCalls }, { label: 'Leads in the team', value: count(c?.leads.total), onClick: () => go('leads') }, { label: 'Overdue follow-ups', value: count(c?.leads.overdue), tone: c?.leads.overdue ? 'bad' : undefined, onClick: () => go('leads/overdue') }]}
+    title="Your team’s work now"><Performers /><div className="grid2"><MonthCalls title="Calls each day this month" /><ClientSteps /></div><Panel /></Board>;
 }

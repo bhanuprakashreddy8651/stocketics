@@ -15,9 +15,11 @@ Use the role buttons on the sign-in page to switch roles. Use one test client fr
 | 7 | BDE / RM | My clients, Needs you | Open the client, add plan, amount, reference and receipt, then **Send to Finance** | Status: waiting for Finance |
 | 8 | Finance | Payment verification | Open it, then **Verify payment** | The order goes back to the BDE for the PAN card |
 | 9 | BDE / RM | My clients, Needs you | Upload the PAN card, check the details, then **Send to Finance** | Status: waiting for the KYC check |
-| 10 | Finance | KYC and consent, Check KYC | Add the KRA status and reference, then **Verify KYC** | The client moves to the Consent tab |
-| 11 | Finance | KYC and consent, Consent | **Mark terms as sent**, then **Record consent** | The client moves to Admin |
-| 12 | Admin | Onboarding desk, Ready to activate | **Create invoice**, then **Activate** | Status: Active |
+| 10 | Finance | KYC and consent, Check KYC | Add the KRA status and reference, then **Verify KYC** | The client goes back to the BDE for consent |
+| 11a | BDE / RM | My clients, Needs you | **Copy message**, send the terms, **I have sent it**, upload the client's reply, then **Send to Finance** | Status: waiting for Finance to check consent |
+| 11b | Finance | KYC and consent, Check consent | Open the reply, then **Approve consent** | The CRM makes the invoice and the client goes back to the BDE |
+| 11c | BDE / RM | My clients, Needs you | **Open and save as PDF**, send it to the client, choose how, then **I have sent the invoice** | Status: waiting for Admin to activate |
+| 12 | Admin | Onboarding desk, Ready to activate | **Activate** | Status: Active |
 | 13 | Research | Subscribers | Look for the client | The client is listed as Active |
 | 14 | Manager and Super admin | Dashboard, Daily report, Team performance | Choose the team, then the BDE | The call and the sale are counted |
 
